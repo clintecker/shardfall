@@ -175,6 +175,20 @@ test('units reveal the tiles around them; ridges and Recon Satellites extend sig
   assert.equal(lit(), 49, 'radius 3 from a ridge with Recon Satellites');
 });
 
+test('Tidewright units see one tile farther than anyone else', () => {
+  const g = arena(11);
+  const f = g.G.factions[TIDE];
+  const lit = () => f.explored.reduce((a, b) => a + b, 0);
+  const u = g.unit(TIDE, 'trooper', 5, 5);
+  f.explored.fill(0);
+  g.call('revealUnit', u);
+  assert.equal(lit(), 25, 'radius 2 on open ground');
+  f.techs.recon = 1;
+  f.explored.fill(0);
+  g.call('revealUnit', u);
+  assert.equal(lit(), 49, 'and Recon Satellites stack on top');
+});
+
 /* ---------- cities ---------- */
 
 test('a city is captured by a unit that began its turn standing on it', () => {
@@ -219,9 +233,9 @@ test('the game ends the moment you hold every rival city, or lose your own', () 
 
 /* ---------- economy ---------- */
 
-test('income: city level, +1 for a capital, +2 more for a Helion capital', () => {
+test('income: city level, +1 for a capital, +1 more for a Helion capital', () => {
   const g = arena();
-  assert.equal(g.call('income', HELION), 4, 'level 1 + capital 1 + Dividend 2');
+  assert.equal(g.call('income', HELION), 3, 'level 1 + capital 1 + Dividend 1');
   assert.equal(g.call('income', VERDANT), 2);
   g.call('placeCity', 4, 4, VERDANT, false, 'Outpost');
   assert.equal(g.call('income', VERDANT), 3, 'an outpost pays its level');
@@ -245,11 +259,13 @@ test('research costs tier x (3 + cities you own) and needs the tech below it', (
   assert.equal(g.call('research', VERDANT, 'grove'), false, 'cannot afford 10');
 });
 
-test('units cost their price; the Null Choir pays 1 less, never below 2', () => {
+test('units cost their price; the Null Choir pays 1 less, never below 1', () => {
   const g = arena();
   assert.equal(g.call('unitCost', HELION, 'mech'), 6);
   assert.equal(g.call('unitCost', CHOIR, 'mech'), 5);
-  assert.equal(g.call('unitCost', CHOIR, 'trooper'), 2);
+  assert.equal(g.call('unitCost', HELION, 'trooper'), 2);
+  assert.equal(g.call('unitCost', CHOIR, 'trooper'), 1, 'a Choir Trooper is nearly free');
+  for (const t of Object.keys(g.run('UT'))) assert.ok(g.call('unitCost', CHOIR, t) >= 1, t);
 });
 
 test('training needs the tech, the flux, an empty city and spare supply', () => {
@@ -346,19 +362,51 @@ test('resting heals 2, or 4 inside your borders; Nanomedics doubles it', () => {
   assert.equal(home.hp, 16, 'healing stops at full health');
 });
 
-test('Verdant units mend 2 every turn, even after acting', () => {
+test('Verdant units inside their own borders mend 2 every turn, even after acting', () => {
   const g = arena();
-  const fought = g.unit(VERDANT, 'trooper', 4, 4, { hp: 3, moved: true, attacked: true });
-  const rested = g.unit(VERDANT, 'trooper', 5, 5, { hp: 3 });
+  // the Verdant capital is at (7, 7) on the 9x9 arena; its borders are the 3x3 around it
+  const fought = g.unit(VERDANT, 'trooper', 6, 6, { hp: 3, moved: true, attacked: true });
+  const rested = g.unit(VERDANT, 'trooper', 8, 8, { hp: 3 });
+  const abroad = g.unit(VERDANT, 'trooper', 4, 4, { hp: 3, moved: true, attacked: true });
+  const idle = g.unit(VERDANT, 'trooper', 4, 5, { hp: 3 });
   g.call('finishTurn', VERDANT);
-  assert.deepEqual([fought.hp, rested.hp], [5, 7]);
+  assert.equal(fought.hp, 5, 'at home: regrowth, even after fighting');
+  assert.equal(rested.hp, 9, 'at home and rested: 4 for resting, 2 regrowth');
+  assert.equal(abroad.hp, 3, 'away from home there is no regrowth');
+  assert.equal(idle.hp, 5, 'only the ordinary 2 for resting');
+  const helion = g.unit(HELION, 'trooper', 2, 2, { hp: 3, moved: true });
+  g.call('finishTurn', HELION);
+  assert.equal(helion.hp, 3, 'and nobody else regrows anywhere');
+});
+
+test('a Medic mends 3 HP on every friendly unit beside it, but not on itself', () => {
+  const g = arena();
+  const medic = g.unit(HELION, 'medic', 4, 4, { hp: 2, moved: true });
+  const beside = g.unit(HELION, 'mech', 5, 5, { hp: 1, moved: true });
+  const far = g.unit(HELION, 'mech', 6, 4, { hp: 1, moved: true });
+  const enemy = g.unit(VERDANT, 'mech', 3, 4, { hp: 1, moved: true, attacked: true });
+  g.call('finishTurn', HELION);
+  assert.deepEqual([medic.hp, beside.hp, far.hp, enemy.hp], [2, 4, 1, 1]);
+
+  const second = g.unit(HELION, 'medic', 5, 4, { hp: 2, moved: true });
+  g.call('finishTurn', HELION);
+  assert.equal(beside.hp, 7, 'two Medics beside the same unit do not stack');
+  assert.deepEqual([medic.hp, second.hp], [5, 5], 'but they do mend each other');
+});
+
+test('Medic mending adds to resting: a rested unit beside a Medic at home gets both', () => {
+  const g = arena();
+  g.unit(HELION, 'medic', 2, 1);
+  const u = g.unit(HELION, 'mech', 2, 2, { hp: 1 });
+  g.call('finishTurn', HELION);
+  assert.equal(u.hp, 8, '4 for resting inside borders, 3 from the Medic');
 });
 
 test('starting a turn pays income and readies every unit', () => {
   const g = arena();
   const u = g.unit(HELION, 'trooper', 4, 4, { moved: true, attacked: true });
   g.call('startTurn', HELION);
-  assert.equal(g.G.factions[HELION].flux, 54);
+  assert.equal(g.G.factions[HELION].flux, 53);
   assert.ok(!u.moved && !u.attacked);
 });
 

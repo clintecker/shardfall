@@ -35,7 +35,15 @@ function pickTile(cx, cy) {
 }
 function tapBoard(cx, cy) {
   const t = pickTile(cx, cy);
-  if (t) clickTile(t[0], t[1]);
+  dropCursor();
+  if (t) tapTile(t[0], t[1]);
+}
+/* A tap or an Enter on a tile, plus the little click that says the selection changed. */
+function tapTile(x, y) {
+  const key = () => (sel ? sel.kind + (sel.id ?? sel.x + ',' + sel.y) : '');
+  const was = key();
+  clickTile(x, y);
+  if (sel && key() !== was) sfx('select');
 }
 function zoomBy(f) {
   if (!G || !GL) return;
@@ -83,6 +91,7 @@ cv.addEventListener('pointermove', e => {
   const p = ptrs.get(e.pointerId);
   if (!p) {
     hoverPt = e.pointerType === 'mouse' ? { x: e.clientX, y: e.clientY } : null;
+    if (hoverPt) dropCursor(); // the mouse is back in charge
     return;
   }
   if (!G || !GL) return;

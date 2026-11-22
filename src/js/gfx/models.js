@@ -457,6 +457,22 @@ function unitGeo(type, key) {
     AL.g(gC(0.03, 0.03, 0.008, 6), glw, -0.05, 0.4, 0.226, { rx: H, m: 3.5 });
     W.b(gC(0.011, 0.011, 0.22, 8), STL, wx, 0.49, 0.27, { rx: H - 0.5, mat: ST });
     W.g(gK(0.014, 0.05), glw, wx, 0.56, 0.36, { rx: H - 0.5, m: 4 });
+  } else if (type === 'medic') {
+    const { W, wx } = humanoid(B, key, col, 0.95);
+    // a field pack with a mender's beacon: white case, a mast, and a cross of light above it
+    B.b(gB(0.13, 0.15, 0.07, 0.02), WHT, 0, 0.47, -0.11, { mat: P });
+    B.g(gB(0.07, 0.018, 0.006, 0.002), glw, 0, 0.47, -0.148, { m: 3 });
+    B.g(gB(0.018, 0.07, 0.006, 0.002), glw, 0, 0.47, -0.148, { m: 3 });
+    B.b(gC(0.006, 0.006, 0.12, 8), STL, 0.135, 0.545, -0.115, { mat: ST });
+    B.g(gB(0.1, 0.026, 0.01, 0.003), glw, 0.135, 0.625, -0.115, { m: 3.2 });
+    B.g(gB(0.026, 0.1, 0.01, 0.003), glw, 0.135, 0.625, -0.115, { m: 3.2 });
+    B.h(gC(0.072, 0.072, 0.004, 20), glw, 0.135, 0.625, -0.12, { rx: H, m: 0.7 });
+    // the injector: a stubby emitter where the others carry a rifle
+    W.b(gC(0.022, 0.026, 0.13, 12), WHT, wx, 0.445, 0.225, { rx: H, mat: P });
+    W.b(gC(0.012, 0.012, 0.08, 10), STL, wx, 0.445, 0.32, { rx: H, mat: ST });
+    W.g(gT(0.03, 0.005, 14), glw, wx, 0.445, 0.33, { m: 3 });
+    W.g(gS(0.02), glw, wx, 0.445, 0.375, { m: 5 });
+    W.b(gB(0.02, 0.05, 0.03, 0.006), GUN, wx, 0.405, 0.205, { rx: 0.2, mat: D });
   } else if (type === 'skimmer') {
     B.b(gK(0.055, 0.3), col, 0, 0.2, 0, { rx: H, mat: P, sx: 0.92 });
     B.b(gO(0.055, 0.15, 14), WHT, 0, 0.2, 0.275, { rx: H, mat: P, sx: 0.92 });

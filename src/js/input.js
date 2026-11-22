@@ -8,7 +8,9 @@
  *  - act(): the action-bar verbs (capture, train, harvest, research, undo).
  *  - UNDO: a move can be taken back only if it revealed no new tiles, so undo never leaks
  *    information.
- *  - SET: quality and effects toggles, persisted in localStorage.
+ *  - SET: quality, effects and sound toggles, persisted in localStorage.
+ *
+ * Everything here acts for me(), the side at the controls, which in hot-seat changes each turn.
  */
 function setSel(s) {
   sel = s;
@@ -16,7 +18,7 @@ function setSel(s) {
   atks = null;
   if (s && s.kind === 'unit') {
     const u = G.units.find(u => u.id === s.id);
-    if (u && u.owner === 0 && !busy && !G.over) {
+    if (u && u.owner === me() && !busy && !G.over) {
       moves = u.moved ? new Map() : reachable(u);
       atks = u.attacked ? [] : targets(u);
     }
@@ -38,7 +40,7 @@ function clickTile(x, y) {
   const k = idx(x, y);
   if (sel && sel.kind === 'unit') {
     const u = G.units.find(u => u.id === sel.id);
-    if (u && u.owner === 0) {
+    if (u && u.owner === me()) {
       const t = atks && atks.find(t => t.x === x && t.y === y);
       if (t) {
         UNDO = null;
@@ -47,17 +49,18 @@ function clickTile(x, y) {
         return;
       }
       if (moves && moves.has(k)) {
-        const ex = G.factions[0].explored,
+        const ex = G.factions[me()].explored,
           n0 = ex.reduce((a, b) => a + b, 0),
           o = { id: u.id, x: u.x, y: u.y, fx: u.fx, fy: u.fy };
         moveUnit(u, x, y);
+        cue('move', me());
         UNDO = ex.reduce((a, b) => a + b, 0) === n0 ? o : null;
         afterAction(u);
         return;
       }
     }
   }
-  if (!G.factions[0].explored[k]) {
+  if (!G.factions[me()].explored[k]) {
     setSel(null);
     return;
   }
@@ -72,7 +75,7 @@ function clickTile(x, y) {
 }
 let UNDO = null;
 const SET = Object.assign(
-  { quality: 'auto', weather: true, dof: true, ao: true, tips: true },
+  { quality: 'auto', weather: true, dof: true, ao: true, tips: true, sfx: true, amb: true },
   (() => {
     try {
       return JSON.parse(localStorage.getItem('shardfall-settings')) || {};
@@ -88,7 +91,7 @@ function saveSet() {
 }
 function nextUnit() {
   if (!G || busy || G.over) return;
-  const mine = G.units.filter(u => u.owner === 0 && (canAct(u) || canCapture(u)));
+  const mine = G.units.filter(u => u.owner === me() && (canAct(u) || canCapture(u)));
   if (!mine.length) {
     setSel(null);
     return;
@@ -107,25 +110,28 @@ function act(a, v) {
   if (busy || G.over) return;
   if (a === 'capture') {
     const u = G.units.find(u => u.id === sel.id);
-    if (u && canCapture(u)) {
+    if (u && u.owner === me() && canCapture(u)) {
       UNDO = null;
       capture(u);
       afterAction(u);
     }
   } else if (a === 'train') {
     const c = G.cities[sel.id];
-    if (train(0, c, v)) {
+    if (c && c.owner === me() && train(me(), c, v)) {
       UNDO = null;
-      log(`${c.name} assembled a ${UT[v].name}. It can act next turn.`);
-    }
+      log(`${c.name} assembled a ${UT[v].name}. It can act next turn.`, me());
+      cue('train', me());
+    } else cue('deny', me());
     ui();
   } else if (a === 'harvest') {
-    if (harvest(0, sel.x, sel.y)) UNDO = null;
+    if (harvest(me(), sel.x, sel.y)) UNDO = null;
+    else cue('deny', me());
     ui();
   } else if (a === 'research') {
-    if (research(0, v)) {
-      log(`Breakthrough: ${TECHS[v].name}.`);
+    if (research(me(), v)) {
+      log(`Breakthrough: ${TECHS[v].name}.`, me());
       showBanner('Breakthrough', TECHS[v].name);
+      cue('research', me());
     }
     setSel(sel);
     renderTech();
@@ -137,6 +143,7 @@ function act(a, v) {
       u.fx = UNDO.fx;
       u.fy = UNDO.fy;
       u.moved = false;
+      cue('undo', me());
       UNDO = null;
       setSel({ kind: 'unit', id: u.id });
     }

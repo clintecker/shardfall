@@ -45,7 +45,7 @@ function resetView() {
   want.pitch = 0.86;
   want.x = want.z = 0;
   const fd = fitDist(),
-    c = G.cities.find(c => c.owner === 0 && c.capital) || G.cities.find(c => c.owner === 0);
+    c = G.cities.find(c => c.owner === me() && c.capital) || G.cities.find(c => c.owner === me());
   if (c) {
     const o = G.N / 2 - 0.5,
       cx = c.x - o,

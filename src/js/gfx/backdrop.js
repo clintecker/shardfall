@@ -350,6 +350,7 @@ function stepAction(now, dt) {
   if (GL.at.bolt && now > AC.nextBolt) {
     AC.nextBolt = now + 5000 + Math.random() * 7000;
     AC.boltT = now;
+    if (SET.weather) setTimeout(() => sfx('thunder'), 350); // light first, then the sound
     const a = Math.random() * 6.283,
       d = 28 + Math.random() * 50,
       P = AC.bolt.geometry.attributes.position;

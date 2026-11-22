@@ -29,12 +29,22 @@ try {
     await page.waitForSelector('#cultures button');
     ok((await page.locator('#cultures button').count()) === 4, 'setup screen lists four cultures');
 
-    await page.click('#optSize button[data-v="9"]');
-    await page.click('#optRivals button[data-v="3"]');
+    // a full board code sets size, terrain and rivals in one go
+    await page.fill('#optSeed', '9b3-smoke');
+    const fromCode = await page.evaluate(() => [pick.size, pick.layout, pick.rivals, pick.seed]);
+    ok(
+      fromCode.join() === '9,balanced,3,SMOKE' &&
+        (await page.getAttribute('#optSize button[data-v="9"]', 'aria-pressed')) === 'true',
+      'typing a board code sets the board options'
+    );
     await page.click('#optAtmo button[data-v="aurora"]');
     await page.click('#startBtn');
     await firstFrame(page);
     ok(true, 'WebGL scene drew its first frame');
+    ok(
+      (await page.evaluate(() => boardCode())) === '9B3-SMOKE',
+      'the game reports the same code back'
+    );
 
     const world = await page.evaluate(() => ({
       n: G.N,
@@ -59,6 +69,55 @@ try {
       return u.moved && u.x === x && u.y === y;
     });
     ok(moved, 'selecting a unit and clicking a highlighted tile moves it');
+
+    // The keyboard alone: arrows put a cursor on the board, Enter taps the tile under it.
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('ArrowUp');
+    const cursor = await page.evaluate(() => ({ at: kcur, said: $('#sr').textContent }));
+    await page.keyboard.press('Enter');
+    const tapped = await page.evaluate(() => !!sel && !!kcur);
+    ok(
+      Array.isArray(cursor.at) && /^Column \d+, row \d+\. \S/.test(cursor.said) && tapped,
+      'arrow keys move a tile cursor that is read aloud, and Enter selects with it'
+    );
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    ok((await page.evaluate(() => kcur)) === null, 'Escape puts the cursor away');
+
+    // Sound: nobody can listen to a headless browser, so render every effect offline and
+    // check that it is a real signal, neither silent nor clipping.
+    const audio = await page.evaluate(async () => {
+      const out = { ctx: !!AU, sky: AU && AU.sky, bad: [] };
+      for (const name of Object.keys(SOUNDS)) {
+        const { peak, rms } = await soundCheck(name);
+        if (!(peak > 0.03 && peak < 0.95 && rms > 0.001))
+          out.bad.push(`${name} peak ${peak.toFixed(3)}`);
+      }
+      out.count = Object.keys(SOUNDS).length;
+      return out;
+    });
+    ok(
+      audio.ctx && audio.sky === 'aurora',
+      'audio starts on the first click, with the ambience for the sky'
+    );
+    ok(
+      audio.bad.length === 0,
+      `all ${audio.count} sound effects render a signal${audio.bad.length ? ': ' + audio.bad : ''}`
+    );
+
+    // The seventh unit: its model builds and its portrait is not blank.
+    const medic = await page.evaluate(() => {
+      const c = portrait('medic', 'verdant', true);
+      if (!c) return 0;
+      const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      let lit = 0;
+      for (let i = 3; i < d.length; i += 4) if (d[i] > 40) lit++;
+      return lit / (d.length / 4);
+    });
+    ok(
+      medic > 0.03,
+      `the Medic model renders (${(medic * 100).toFixed(0)}% of its portrait is drawn)`
+    );
 
     // Announcements must stay out of the middle of the board: a compact plate under the top bar.
     const plate = await page.evaluate(() => {
@@ -97,6 +156,29 @@ try {
       await page.locator('#resumeBtn').isVisible(),
       'the game was saved and can be resumed after a reload'
     );
+
+    // Hot-seat: two people, one device. The board must be covered whenever it changes hands.
+    await page.click('#optRivals button[data-v="1"]');
+    await page.click('#optHumans button[data-v="2"]');
+    await page.click('#startBtn');
+    await page.waitForSelector('#passOv:not([hidden])');
+    const first = await page.textContent('#passTitle');
+    await page.click('#passGo');
+    await firstFrame(page);
+    await page.keyboard.press('e');
+    await page.waitForSelector('#passOv:not([hidden])');
+    const second = await page.textContent('#passTitle');
+    const seat = await page.evaluate(() => ({ me: G.me, viewer, turn: G.turn }));
+    ok(
+      first === 'Player 1' &&
+        second === 'Player 2' &&
+        seat.me === 1 &&
+        seat.viewer === 1 &&
+        seat.turn === 1,
+      'hot-seat: ending a turn covers the board and hands it to the next player'
+    );
+    await page.click('#passGo');
+    ok(!(await page.locator('#passOv').isVisible()), 'and that player uncovers it when ready');
   }
   ok(
     errors.length === 0,

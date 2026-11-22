@@ -26,6 +26,8 @@ export async function loadManifest() {
 
   const title = (page.match(/<title>([^<]*)<\/title>/) || [])[1];
   if (!title) throw new Error('index.html has no <title>');
+  const description = (page.match(/name="description"\s+content="([^"]*)"/) || [])[1] || '';
+  const icon = (page.match(/<link\s+rel="icon"\s+href="([^"]*)"/) || [])[1] || '';
 
   const a = page.indexOf(APP_START);
   const b = page.indexOf(APP_END);
@@ -42,7 +44,7 @@ export async function loadManifest() {
   const fonts = links.filter(s => /^https?:/.test(s));
   const styles = links.filter(s => !/^https?:/.test(s));
 
-  return { page, pkg, title, markup, vendor, sources, fonts, styles };
+  return { page, pkg, title, description, icon, markup, vendor, sources, fonts, styles };
 }
 
 function dedent(block) {

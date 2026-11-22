@@ -261,6 +261,7 @@ function mkAssets() {
   A.mAtk = mark('#ff3d5a', 2.4, 1);
   A.mSel = mark('#ffffff', 1.8, 2);
   A.mHover = mark('#ffffff', 0.9, 3);
+  A.mCur = mark('#ffe9a8', 2.2, 4); // the keyboard cursor: heavier brackets than a mouse hover
   A.mTerr = new T3.ShaderMaterial(
     Object.assign(
       {

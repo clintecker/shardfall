@@ -153,6 +153,78 @@ test('the sky is the one you picked, or one of the five when left to chance', ()
   assert.deepEqual([...seen].sort(), [...skies].sort());
 });
 
+/* ---------- seeds and board codes ---------- */
+
+const land = G =>
+  JSON.stringify([
+    G.tiles.map(t => [t.t, t.res, t.o, t.c]),
+    G.cities.map(c => [c.x, c.y, c.owner, c.name])
+  ]);
+
+test('the same code makes the same board, even when the unseeded dice differ', () => {
+  const a = createGame({ seed: 1 }).start({ seed: 'K7Q2ZD', size: 11, rivals: 2 });
+  const b = createGame({ seed: 999 }).start({ seed: 'K7Q2ZD', size: 11, rivals: 2 });
+  assert.equal(land(a), land(b));
+  assert.equal(a.atmo, b.atmo);
+  assert.deepEqual(
+    Array.from(a.factions, f => f.key),
+    Array.from(b.factions, f => f.key)
+  );
+  const c = createGame({ seed: 1 }).start({ seed: 'K7Q2ZE', size: 11, rivals: 2 });
+  assert.notEqual(land(a), land(c), 'one letter away is a different board');
+});
+
+test('the land does not depend on which culture you play', () => {
+  const boards = ['helion', 'verdant', 'choir', 'tide'].map(culture =>
+    land(createGame().start({ seed: 'SAMELAND', culture, size: 13, rivals: 3 }))
+  );
+  assert.equal(new Set(boards).size, 1);
+});
+
+test('seeds are case-blind, ignore punctuation, and a blank one rolls a fresh six-letter seed', () => {
+  const a = createGame().start({ seed: 'k7q2zd' });
+  const b = createGame().start({ seed: ' K7-Q2 ZD ' });
+  assert.equal(a.seed, 'K7Q2ZD');
+  assert.equal(land(a), land(b));
+  const fresh = createGame({ seed: 5 }).start({});
+  assert.match(fresh.seed, /^[A-HJ-NP-Z2-9]{6}$/, 'no I, O, 0 or 1 to misread');
+  assert.notEqual(createGame({ seed: 6 }).start({}).seed, fresh.seed);
+});
+
+test('a board code names the size, terrain, rivals and seed, and reads back exactly', () => {
+  const g = createGame();
+  g.start({ seed: 'K7Q2ZD', size: 13, layout: 'islands', rivals: 3 });
+  assert.equal(g.call('boardCode'), '13A3-K7Q2ZD');
+  assert.deepEqual(
+    { ...g.call('parseCode', '13a3-k7q2zd') },
+    {
+      size: 13,
+      layout: 'islands',
+      rivals: 3,
+      seed: 'K7Q2ZD'
+    }
+  );
+  for (const size of [9, 11, 13])
+    for (const layout of ['balanced', 'islands', 'highlands', 'wilds'])
+      for (const rivals of [1, 2, 3]) {
+        g.start({ seed: 'ROUND', size, layout, rivals });
+        const back = { ...g.call('parseCode', g.call('boardCode')) };
+        assert.deepEqual(back, { size, layout, rivals, seed: 'ROUND' });
+      }
+});
+
+test('anything that is not a full code is treated as a bare seed', () => {
+  const g = createGame();
+  assert.deepEqual({ ...g.call('parseCode', 'banana') }, { seed: 'BANANA' });
+  assert.deepEqual(
+    { ...g.call('parseCode', '12B2-XYZ') },
+    { seed: '12B2XYZ' },
+    '12 is not a board size'
+  );
+  assert.equal(g.call('parseCode', '   '), null);
+  assert.equal(g.call('parseCode', '!!!'), null);
+});
+
 test('the whole game state survives a JSON round trip (that is the save format)', () => {
   const G = createGame({ seed: 7 }).start({ size: 13, rivals: 3 });
   assert.deepEqual(

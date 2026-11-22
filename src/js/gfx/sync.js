@@ -8,7 +8,7 @@ function syncWorld(now, dt) {
   const { N, root, cities, mk, rev, chg, seen, tsig, rfx } = W3,
     A = GL.A,
     o = N / 2 - 0.5,
-    ex = G.factions[0].explored,
+    ex = G.factions[me()].explored,
     all = G.over ? 1 : 0;
   let dirty = false,
     anim = false,
@@ -59,8 +59,8 @@ function syncWorld(now, dt) {
     const org = all
       ? [[o, o]]
       : [
-          ...G.units.filter(u => u.owner === 0).map(u => [u.x, u.y]),
-          ...G.cities.filter(c => c.owner === 0).map(c => [c.x, c.y])
+          ...G.units.filter(u => u.owner === me()).map(u => [u.x, u.y]),
+          ...G.cities.filter(c => c.owner === me()).map(c => [c.x, c.y])
         ];
     for (const k of newly) {
       const x = k % N,
@@ -188,7 +188,7 @@ function syncWorld(now, dt) {
       if (m && !reduce) m.scale.setScalar(1.03 * (1.4 - 0.4 * eOut((now - W3.selT) / 220)));
     }
   }
-  if (W3.hover) use(W3.hover[0], W3.hover[1], A.mHover, 1, -1e9);
+  if (W3.hover) use(W3.hover[0], W3.hover[1], kcur ? A.mCur : A.mHover, kcur ? 1.05 : 1, -1e9);
   for (; i < mk.length; i++) mk[i].visible = false;
   const so = sel && sel.kind === 'unit' && W3.units.get(sel.id);
   if (so && so.g.visible) {
@@ -200,7 +200,8 @@ function syncWorld(now, dt) {
   for (const f of fx) {
     if (f.sp) continue;
     f.sp = 1;
-    if (f.kind === 'beam') {
+    if (f.kind === 'cue') playCue(f, f.x !== undefined && shown(f.x, f.y));
+    else if (f.kind === 'beam') {
       if (!shown(f.x1, f.y1) && !shown(f.x2, f.y2)) continue;
       const x1 = f.x1 - o,
         z1 = f.y1 - o,

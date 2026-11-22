@@ -10,6 +10,8 @@ Everything you need to change Shardfall and ship the change.
   - [Adding a source file](#adding-a-source-file)
   - [Changing a number](#changing-a-number)
   - [Adding a unit](#adding-a-unit)
+  - [Adding a sound](#adding-a-sound)
+  - [Adding a difficulty](#adding-a-difficulty)
   - [Adding a technology](#adding-a-technology)
   - [Adding a culture](#adding-a-culture)
 - [Checking visual changes](#checking-visual-changes)
@@ -47,17 +49,18 @@ three.js r147 (so the dev server and tests work offline). Neither ships with the
 
 ## Commands
 
-| Command               | What it does                                                                 |
-| --------------------- | ---------------------------------------------------------------------------- |
-| `npm run dev`         | Serves the repo at `localhost:5173`. No watcher needed: just reload          |
-| `npm test`            | Unit tests and whole-game simulations. About three seconds                   |
-| `npm run check`       | Static checks: every file loaded once, no name collisions, pinned CDN        |
-| `npm run build`       | Writes `dist/index.html` and `dist/shardfall.artifact.html`                  |
-| `npm run verify`      | Format check, static checks, tests and build: exactly what CI runs           |
-| `npm run format`      | Rewrites everything with Prettier                                            |
-| `npm run balance`     | Plays 200 AI-only games and prints win rates per culture                     |
-| `npm run test:e2e`    | Browser smoke test. Needs Playwright ([see below](#checking-visual-changes)) |
-| `npm run screenshots` | Regenerates `docs/media/` from the running game. Needs Playwright            |
+| Command                                      | What it does                                                                 |
+| -------------------------------------------- | ---------------------------------------------------------------------------- |
+| `npm run dev`                                | Serves the repo at `localhost:5173`. No watcher needed: just reload          |
+| `npm test`                                   | Unit tests and whole-game simulations. About three seconds                   |
+| `npm run check`                              | Static checks: every file loaded once, no name collisions, pinned CDN        |
+| `npm run build`                              | Writes `dist/index.html` and `dist/shardfall.artifact.html`                  |
+| `npm run verify`                             | Format check, static checks, tests and build: exactly what CI runs           |
+| `npm run format`                             | Rewrites everything with Prettier                                            |
+| `npm run balance`                            | Plays 200 AI-only games and prints win rates per culture                     |
+| `npm run balance -- 1000 rivals=1 diff=hard` | More games, duels, Warlord rivals: any of the three                          |
+| `npm run test:e2e`                           | Browser smoke test. Needs Playwright ([see below](#checking-visual-changes)) |
+| `npm run screenshots`                        | Regenerates `docs/media/` from the running game. Needs Playwright            |
 
 Dev server options: `npm run dev -- --port 8080` picks a port, and `npm run dev -- --cdn`
 loads three.js from jsDelivr instead of `node_modules`, which is what players get.
@@ -107,7 +110,11 @@ rules that keep it sane. The short version: declare at the top level, execute on
 
 **The logic layer stays headless.** `data.js`, `world.js`, `rules.js`, `ai.js` and
 `input.js` are loaded by the tests with no browser. If you need the screen to react to a
-rule, push a record onto `fx` or call `mark()`, and let the renderer pick it up.
+rule, push a record onto `fx` or call `mark()`, and let the renderer pick it up. For a sound,
+call `cue()`.
+
+**Nobody is "player 0".** The side at the controls is `me()`. In a solo game that happens to
+be 0; in hot-seat it changes every turn. Write `me()`.
 
 **Colors go through `lin()`.** In anything WebGL, never hand a raw hex string to a material.
 See [RENDERING.md](RENDERING.md#why-r147).
@@ -155,12 +162,14 @@ A test will fail, because the old number is pinned. Update the test and
 npm run balance -- 1000
 ```
 
-A fair four-way game is 25% each. The current state of that table is in
+A fair four-way game is 25% each. Check duels and three-way games too (`rivals=1`,
+`rivals=2`): a trait that is fair in a crowd can be lopsided one on one. The current state of that table is in
 [ROADMAP.md](ROADMAP.md#balance).
 
 ### Adding a unit
 
-A unit is data, a model and a portrait. Suppose you want a Medic.
+A unit is data, a model and a portrait. The Medic was added exactly this way, so it is the
+worked example: search the codebase for `medic` and you will find every step below.
 
 1. **Stats.** Add a row to `UT` in `data.js`:
 
@@ -169,23 +178,62 @@ A unit is data, a model and a portrait. Suppose you want a Medic.
    ```
 
    That alone makes it trainable (by anyone with the tech), listed in the help table, and
-   available to the AI. Units without special rules need no rule code.
+   available to the rivals. Units without special rules need no rule code.
 
-2. **Special behavior**, if any, goes in `rules.js`. A healing aura would be a few lines in
-   `finishTurn()`. Write the test first.
+2. **Special behavior**, if any, goes in `rules.js`. The Medic's is three lines in
+   `finishTurn()`: every friendly unit beside one mends `MEDIC_HEAL`. Write the test first.
 
-3. **Model.** Add a branch for `'medic'` in `unitGeo()` in `gfx/models.js`, and a row in
+3. **Teach the rivals**, if the unit should not be used like a Trooper. `aiTrain()` in
+   `ai.js` caps Medics at one per three fighters, and `aiMedic()` sends them to stand next to
+   whoever is hurt. Without the cap, a rival's taste for its most expensive unit would fill
+   its army with Medics the moment it could afford them.
+
+4. **Model.** Add a branch for the type in `unitGeo()` in `gfx/models.js`, and a row in
    `RIG` in `gfx/units.js` so it animates. Do not skip the `RIG` row: the renderer looks it
-   up for every unit, and the first frame with a Medic on the board will throw without it.
-   [RENDERING.md](RENDERING.md#characters-that-animate-themselves) explains the builder.
+   up for every unit, and the first frame with the new unit on the board will throw without
+   it. [RENDERING.md](RENDERING.md#characters-that-animate-themselves) explains the builder.
 
-4. **Portrait.** Nothing to do. Portraits are rendered from the model.
+5. **Portrait.** Nothing to do. Portraits are rendered from the model.
 
-5. **Docs.** Add it to the unit table in [GAMEPLAY.md](GAMEPLAY.md#units) and the hardware
-   table in [WORLD.md](WORLD.md#the-hardware). Run `npm run screenshots -- roster`.
+6. **Balance.** `npm run balance -- 1000` before and after. A new unit moves the table.
+
+7. **Docs.** Add it to the unit table in [GAMEPLAY.md](GAMEPLAY.md#units) and the hardware
+   table in [WORLD.md](WORLD.md#the-hardware), add its type to the list in
+   `scripts/screenshots.mjs`, and run `npm run screenshots -- roster`.
 
 The data test asserts that exactly one unit needs no tech; if your new unit is free from the
 start, that test wants a word.
+
+### Adding a sound
+
+Every effect is an entry in `SOUNDS` in [`src/js/audio.js`](../src/js/audio.js), built from
+two helpers: `tone()` (an oscillator with a pitch glide and a pluck envelope) and `hiss()`
+(noise through a sweeping filter).
+
+```js
+ping: (c, o, t) => tone(c, o, t, { f: 1200, f2: 600, dur: 0.2, g: 0.12, type: 'triangle' }),
+```
+
+To play it from the interface, call `sfx('ping')`. To play it because of something the rules
+did, the rules must not call `sfx()`: they queue a cue instead,
+
+```js
+cue('ping', i, x, y); // who caused it, and where
+```
+
+and the renderer plays it if it belongs to the player at the controls, or if it is listed in
+`PUBLIC_CUES` and happened on ground that player can see.
+
+Nobody can listen to a headless browser, so the smoke test renders every entry of `SOUNDS`
+offline and checks the peak: above 0.03 so it is audible, below 0.95 so it does not clip. In
+a real browser, try it from the console: `sfx('ping')`.
+
+### Adding a difficulty
+
+`DIFF` in `data.js` is the whole definition: whether rivals are bound by fog, whether they
+use the smarter tactics, and a flux adjustment per turn. Add an entry, add a button with
+that `data-v` to `#optDiff` in `index.html`, and describe it in `helpHTML()` and in
+[GAMEPLAY.md](GAMEPLAY.md#how-hard-they-play).
 
 ### Adding a technology
 
@@ -282,9 +330,15 @@ npm run verify
 builds the two files in `dist/`. They are the same game in two wrappers.
 
 **Anywhere on the web.** `dist/index.html` is a complete page. Put it on any static host:
-GitHub Pages, Netlify, an S3 bucket, a USB stick. It needs to reach `cdn.jsdelivr.net` for
-three.js and `fonts.googleapis.com` for two typefaces (it falls back to system fonts without
-them).
+Netlify, an S3 bucket, a USB stick. It needs to reach `cdn.jsdelivr.net` for three.js and
+`fonts.googleapis.com` for two typefaces (it falls back to system fonts without them).
+
+**GitHub Pages.** [`.github/workflows/pages.yml`](../.github/workflows/pages.yml) verifies,
+builds and publishes `dist/index.html` on every push to `main`, to
+<https://clintecker.github.io/shardfall/>. It needs one setting, once: in the repository,
+**Settings → Pages → Build and deployment → Source: GitHub Actions**. Until that is set the
+workflow fails at its deploy step and the link is a 404. The workflow can also be run by
+hand from the Actions tab.
 
 **As a Claude artifact.** `dist/shardfall.artifact.html` is the fragment format artifacts
 expect: a `<title>`, then styles, markup and script, with no `<html>`, `<head>` or `<body>`.
@@ -319,6 +373,10 @@ load; the check exists to tell you sooner.
 the presentation layer. Either the call belongs in `ui.js`, or it is a legitimate
 notification and needs a stub in `test/helpers/sandbox.mjs` (there are six; think hard
 before adding a seventh).
+
+**There is no sound.** Browsers keep audio locked until the page has been clicked or a key
+pressed; the game unlocks it on the first one. Check the two switches under **Sound** in the
+menu, and `AU.ctx.state` in the console (`running` is what you want).
 
 **The smoke test times out waiting for the first frame.** Software rendering under load.
 Run it on its own, not alongside the screenshot script.

@@ -13,7 +13,7 @@
   <img alt="Image assets: 0" src="https://img.shields.io/badge/image_assets-0-4fb4ff">
 </p>
 
-![A Helion Railgunner lines up a shot on a Null Choir soldier. The forecast reads: 3 damage, no counter-attack.](docs/media/play-unit.jpg)
+![A Helion Railgunner choosing between two Tidewright targets. The forecasts over them read 6 and 4 damage, no counter-attack.](docs/media/play-unit.jpg)
 
 Somewhere above a city that has not noticed, four civilizations are fighting over a floating
 square of real estate roughly the size of a chessboard and a half.
@@ -21,7 +21,8 @@ square of real estate roughly the size of a chessboard and a half.
 You are one of them. You have a Trooper, five flux, sixteen tiles you can see and a hundred
 you cannot. There are outposts out there in the dark, and three other people who also want
 them. One of those people is a hive mind. One of them grows its tanks. One of them is,
-frankly, just rich.
+frankly, just rich. Up to three of them can be your friends, sitting next to you, waiting
+for the laptop.
 
 You have thirty turns. Go.
 
@@ -40,8 +41,10 @@ You have thirty turns. Go.
 
 ## Play it
 
-**The quick way.** Clone the repo and double-click `index.html`. That is not a figure of
-speech. There is no build step between you and the game.
+**In your browser, right now:** <https://clintecker.github.io/shardfall/>
+
+**From a clone.** Double-click `index.html`. That is not a figure of speech. There is no
+build step between you and the game.
 
 **The proper way.**
 
@@ -59,8 +62,8 @@ Then open <http://localhost:5173>.
 [Claude artifact](https://claude.ai/artifact/Uv186B8dtPj42P5njqfAgL) and still ships as one.
 That link opens for anyone the artifact has been shared with.
 
-It plays with a mouse, a trackpad or a thumb. There is a phone layout, and it is rather
-good:
+It plays with a mouse, a trackpad, a thumb, or nothing but a keyboard. There is a phone
+layout, and it is rather good:
 
 <p align="center">
   <img src="docs/media/phone.jpg" width="300" alt="Shardfall on a phone: a Tidewright capital with its training panel open">
@@ -70,12 +73,12 @@ good:
 
 ![Every unit of every culture](docs/media/roster.jpg)
 
-|                        | Who they are                                                                     | Their one unfair advantage                                                                      |
-| ---------------------- | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| 🟡 **Helion Concord**  | Solar-sail merchant priests who tithe every sunrise. Wear halos to work.         | **Dividend.** Their capital pays double. They would like you to know this is not luck.          |
-| 🟢 **Verdant Lattice** | Gene-gardeners who grow their armor instead of forging it.                       | **Regrowth.** Every unit heals every turn. You will win a fight, come back, and find it un-won. |
-| 🟣 **Null Choir**      | A machine collective that votes in a single voice. The vote is always unanimous. | **Fabricators.** Units cost less, because the factory is also the workforce.                    |
-| 🔵 **Tidewrights**     | Drift-city navigators raised on drowned worlds.                                  | **Tideborn.** They walk on water. You see a lagoon; they see a shortcut.                        |
+|                        | Who they are                                                                     | Their one unfair advantage                                                                                                             |
+| ---------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| 🟡 **Helion Concord**  | Solar-sail merchant priests who tithe every sunrise. Wear halos to work.         | **Dividend.** Their capital pays extra. They would like you to know this is not luck.                                                  |
+| 🟢 **Verdant Lattice** | Gene-gardeners who grow their armor instead of forging it.                       | **Regrowth.** On their own ground, everything heals every turn. You will win a fight there, come back, and find it un-won.             |
+| 🟣 **Null Choir**      | A machine collective that votes in a single voice. The vote is always unanimous. | **Fabricators.** Units cost less, because the factory is also the workforce. A Trooper costs one flux. One.                            |
+| 🔵 **Tidewrights**     | Drift-city navigators raised on drowned worlds.                                  | **Tideborn.** They walk on water and see farther than you. You see a lagoon; they see a shortcut, and what is on the other side of it. |
 
 Each culture owns a quarter of every map, and it looks like theirs: gold mesas, glowing
 mushroom forests, a circuit board the size of a country, a coral reef.
@@ -91,7 +94,8 @@ mushroom forests, a circuit board the size of a country, a coral reef.
    so every bad trade is one you chose.
 6. **Take every rival city**, or have the highest score when turn 30 ends.
 
-The game teaches the rest as you go, and saves itself after every turn.
+The game teaches the rest as you go, and saves itself after every turn. Prefer keys? Arrows
+move a cursor, `Enter` taps, `E` ends the turn.
 [Every rule and every number is written down](docs/GAMEPLAY.md), including the damage
 formula and exactly how the rivals think.
 
@@ -114,37 +118,49 @@ rules, and you will have a favorite anyway.
 - **A complete little 4X.** Explore, expand, exploit, exterminate, be home for dinner.
   A whole war is thirty turns: one sitting.
 - **Four cultures** that play differently and look nothing alike.
-- **Six units**, from the humble Trooper to the Arc Cannon, which hits from three tiles away
-  and has a defense of zero. The operator knows.
+- **Seven units**, from the humble Trooper to the Arc Cannon, which hits from three tiles
+  away and has a defense of zero (the operator knows), by way of the Medic, who cannot
+  fight and does not need to.
 - **Twelve technologies** in four branches, and never enough flux for all of them.
-- **Rivals that play by your rules.** Same costs, same income, same maths. (They do peek
-  through the fog. [We wrote that down too.](docs/GAMEPLAY.md#the-rivals))
+- **Rivals at three strengths.** Recruits march at you. Commanders play by exactly your
+  rules, fog of war included, and play them well: they focus fire, pull the wounded back,
+  and do not wander off a city they are about to take. Warlords cheat, and
+  [say so](docs/GAMEPLAY.md#how-hard-they-play).
+- **Hot-seat for up to four.** Pass the laptop. The game hides the board in between, so
+  nobody sees your map but you.
+- **Board codes.** Every map is a short code like `11B2-K7Q2ZD`. Send it to a friend and
+  race the same land. "BANANA" is also a valid board.
 - **Honest combat.** A forecast on every attack and no dice in the fighting. If you lose a
   unit, it was arithmetic.
+- **Sound, made of nothing.** Every shot, capture and thunderclap is synthesized on the
+  spot, and each sky has its own hum. There is still not one audio file in the repository.
 - **Three board sizes, four terrain presets, five skies.** Sixty kinds of afternoon.
 - **A free camera.** Orbit, tilt, zoom, pinch, twist. The board is a real 3D object and it
   is fun to just look at.
 - **Everything animates.** Fog lifts tile by tile. Borders flow outward. Cities celebrate.
+- **Playable from the keyboard alone**, with the tile under the cursor read out for screen
+  readers.
 - **Undo**, but only for moves that revealed nothing, so it can never be used to peek.
-- **Autosave, keyboard shortcuts, a minimap, a tutorial coach, a reduced-motion mode** and a
-  quality setting that looks after slow machines by itself.
+- **Autosave, a minimap, a tutorial coach, a reduced-motion mode** and a quality setting
+  that looks after slow machines by itself.
 
 ## How it is made
 
 With an unreasonable set of constraints, cheerfully accepted.
 
-|                                  |                                                                                                                                      |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| **Runtime dependencies**         | One: [three.js](https://threejs.org/) r147, from a CDN                                                                               |
-| **Image, model and audio files** | Zero. Textures are painted on canvases at startup. Soldiers are assembled from boxes.                                                |
-| **Framework**                    | None                                                                                                                                 |
-| **Bundler**                      | None. The build concatenates files in the order `index.html` lists them.                                                             |
-| **Shipping format**              | One HTML file, about 250 kB, unminified                                                                                              |
-| **Animation system**             | A few lines spliced into three.js's vertex shader. A unit's whole body is one mesh that walks, aims and recoils entirely on the GPU. |
-| **Post-processing**              | HDR bloom, then depth of field, ambient occlusion, lens streaks, filmic tone mapping and a color grade in a single shader pass       |
-| **Tests**                        | 55, in three seconds, with no browser: every rule, 108 generated maps, and 40 full games played by the AI and audited every turn     |
+|                                  |                                                                                                                                                                                                   |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Runtime dependencies**         | One: [three.js](https://threejs.org/) r147, from a CDN                                                                                                                                            |
+| **Image, model and audio files** | Zero. Textures are painted on canvases at startup. Soldiers are assembled from boxes. Sounds are oscillators.                                                                                     |
+| **Framework**                    | None                                                                                                                                                                                              |
+| **Bundler**                      | None. The build concatenates files in the order `index.html` lists them.                                                                                                                          |
+| **Shipping format**              | One HTML file, about 300 kB, unminified                                                                                                                                                           |
+| **Animation system**             | A few lines spliced into three.js's vertex shader. A unit's whole body is one mesh that walks, aims and recoils entirely on the GPU.                                                              |
+| **Post-processing**              | HDR bloom, then depth of field, ambient occlusion, lens streaks, filmic tone mapping and a color grade in a single shader pass                                                                    |
+| **Sound**                        | 21 effects and five ambient drones, each a few lines of Web Audio. A test renders every one offline to prove it is neither silent nor clipping, because nobody can listen to a headless browser.  |
+| **Tests**                        | 85, in four seconds, with no browser: every rule, 108 generated maps, the rivals' judgment one decision at a time, hot-seat turn order, and 40 full games played by the AI and audited every turn |
 
-The whole game is 24 plain JavaScript files sharing one global scope, like it is 2009, and
+The whole game is 25 plain JavaScript files sharing one global scope, like it is 2009, and
 it is lovely. [The architecture doc explains why that was the right call](docs/ARCHITECTURE.md)
 and what keeps it from turning into soup.
 [The rendering doc explains how a page with no assets draws all this.](docs/RENDERING.md)
@@ -165,6 +181,8 @@ were concise.
 > "very realistic and vibey"
 >
 > "the banners that go across the screen like YOUR MOVE are in the way"
+>
+> "do all of this"
 
 Every one of those was correct. The [changelog](CHANGELOG.md) has the less quotable version.
 
@@ -196,6 +214,7 @@ Every top-level name is a global, so the browser console is a cheat menu:
 G.factions[0].flux = 99; // be rich
 G.factions[0].explored.fill(1); // lift the fog and watch the whole map rise
 applyAtmo('eclipse'); // change the sky mid-game
+sfx('cannon'); // annoy the cat
 ```
 
 Want to add a unit, a technology, a sky, or a fifth culture of very polite crabs?
@@ -220,14 +239,18 @@ Want to add a unit, a technology, a sky, or a fifth culture of very polite crabs
 No. It is an original game in the same family: small maps, short wars, one more turn. If
 you like that kind of game, you already know where everything is.
 
-**Why is the Verdant Lattice winning every game I watch?**
-Because Regrowth is overtuned and the AI plays to its strengths. It wins about half of
-AI-only four-way games, where a quarter would be fair. This is the
-[top item on the roadmap](docs/ROADMAP.md#balance), with numbers and four proposed fixes.
-In the meantime: play as Verdant and feel clever, or play against them and feel righteous.
+**Is it balanced?**
+Better than it was, and we have receipts. The Verdant Lattice used to win 52% of simulated
+four-way games; after 0.12 the four cultures run from 21% to 31%, and three-way games are
+within three points of even. Duels are still lopsided.
+[The roadmap has all three tables](docs/ROADMAP.md#balance) and says which culture to avoid
+if you are playing your sister.
 
-**Where is the sound?**
-There is none. Hum something.
+**What does it sound like?**
+Honest answer: every effect was written as numbers and verified as numbers, and nobody has
+listened to them yet. They might be great. They might be a fax machine. There are two
+switches in the menu, and a [one-line fix](docs/DEVELOPMENT.md#adding-a-sound) for anything
+that grates.
 
 **Why three.js r147? That is from 2022.**
 It is the last version whose post-processing add-ons could be loaded with a plain
@@ -241,8 +264,14 @@ rather say so than promise. Try it and
 [tell us](https://github.com/clintecker/shardfall/issues).
 
 **Can I play against a friend?**
-Not yet. The rules are symmetric and the state is one JSON object, so hot-seat is very
-doable. [It is on the list.](docs/ROADMAP.md#later)
+Yes, on the same device: set **Players on this device** to 2, 3 or 4 and pass it around. Or
+on different devices, sort of: share a [board code](docs/GAMEPLAY.md#the-same-board), each
+play the same map, and compare scores like civilized people. Online play is
+[not coming](docs/ROADMAP.md#probably-never); there is no server, and that is a feature.
+
+**Do the rivals cheat?**
+Not on Recruit or Commander. They pay your prices and live under your fog. On Warlord they
+can see the whole board and earn one more flux a turn, and the setup screen says so.
 
 **Thirty turns is not enough.**
 That is the idea.

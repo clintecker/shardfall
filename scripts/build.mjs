@@ -56,6 +56,11 @@ export async function build() {
     '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">',
     '<meta name="color-scheme" content="dark">',
     '<meta name="theme-color" content="#0c0e1a">',
+    `<meta name="description" content="${m.description}">`,
+    `<meta property="og:title" content="${m.title}">`,
+    `<meta property="og:description" content="${m.description}">`,
+    '<meta property="og:type" content="website">',
+    m.icon ? `<link rel="icon" href="${m.icon}">` : null,
     `<title>${m.title}</title>`,
     banner,
     vendorTags,
@@ -68,7 +73,9 @@ export async function build() {
     '</body>',
     '</html>',
     ''
-  ].join('\n');
+  ]
+    .filter(line => line !== null)
+    .join('\n');
 
   return { artifact, standalone, js, css, manifest: m };
 }

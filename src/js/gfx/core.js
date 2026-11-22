@@ -48,7 +48,6 @@ const rng = s => () => {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
 const lin = (h, m = 1) => new T3.Color(h).convertSRGBToLinear().multiplyScalar(m);
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const _m = T3 && new T3.Matrix4(),
   _q = T3 && new T3.Quaternion(),
   _e = T3 && new T3.Euler(),

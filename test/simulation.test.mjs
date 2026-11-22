@@ -49,7 +49,11 @@ function audit(g, label) {
     );
     assert.ok(c.owner >= -1 && c.owner < G.factions.length);
   }
-  assert.ok(G.log.length <= 7, 'the log keeps the last seven lines');
+  for (const f of G.factions) {
+    assert.ok(f.log.length <= 7, 'each log keeps the last seven lines');
+    if (!f.human) assert.equal(f.log.length, 0, `${where}: rivals do not read dispatches`);
+  }
+  assert.ok(G.factions[G.me].human, `${where}: a rival is at the controls`);
 }
 
 async function playOut(seed) {

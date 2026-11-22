@@ -8,6 +8,7 @@
 const RIG = {
   trooper: { hip: 0.6, knee: 0.95, rec: 0.3, sp: 3.2, ph: 11, h: 1.12 },
   railgunner: { hip: 0.6, knee: 0.95, rec: 0.14, sp: 3.2, ph: 11, h: 1.12 },
+  medic: { hip: 0.6, knee: 0.95, rec: 0.1, sp: 3.3, ph: 11, h: 1.18 },
   bulwark: { hip: 0.5, knee: 0.8, rec: 0.8, sp: 2.9, ph: 10, h: 1.15 },
   mech: { hip: 0.42, knee: -0.55, rec: 0, sp: 2.6, ph: 7, h: 1.36 },
   skimmer: { hip: 0, knee: 0, rec: 0, sp: 5.5, ph: 0, h: 0.9 },
@@ -88,7 +89,7 @@ function killUnitObj(ob) {
 function syncUnits(now, dt) {
   const { N, units } = W3,
     o = N / 2 - 0.5,
-    ex = G.factions[0].explored,
+    ex = G.factions[me()].explored,
     all = G.over,
     live = new Set(),
     k = reduce ? 1 : 1 - Math.exp(-dt * 11),
@@ -193,7 +194,7 @@ function syncUnits(now, dt) {
       0,
       0
     );
-    const mine = u.owner === 0 && !busy && !G.over,
+    const mine = u.owner === me() && !busy && !G.over,
       ready = mine && (canAct(u) || canCapture(u)),
       tired = mine && !ready,
       pl = reduce ? 1 : 1 + 0.16 * Math.sin(now / 420 + u.id);

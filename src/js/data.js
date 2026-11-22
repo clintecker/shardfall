@@ -35,7 +35,7 @@ const CULTURES = [
     color: '#f2b441',
     tech: 'excavation',
     trait: 'Dividend',
-    traitText: 'Your capital yields +2 flux every turn.',
+    traitText: 'Your capital yields +1 flux every turn.',
     blurb: 'Solar-sail merchant priests who tithe every sunrise.'
   },
   {
@@ -44,7 +44,7 @@ const CULTURES = [
     color: '#5fe0a0',
     tech: 'hydroponics',
     trait: 'Regrowth',
-    traitText: 'Every unit mends 2 HP each turn, even after fighting.',
+    traitText: 'Units inside your borders mend 2 HP each turn, even after fighting.',
     blurb: 'Gene-gardeners who grow their armor instead of forging it.'
   },
   {
@@ -53,7 +53,7 @@ const CULTURES = [
     color: '#e85ad0',
     tech: 'ballistics',
     trait: 'Fabricators',
-    traitText: 'Units cost 1 flux less (never below 2).',
+    traitText: 'Units cost 1 flux less (never below 1).',
     blurb: 'A machine collective that votes in a single voice.'
   },
   {
@@ -62,7 +62,7 @@ const CULTURES = [
     color: '#4fb4ff',
     tech: 'thrusters',
     trait: 'Tideborn',
-    traitText: 'Your units cross flooded basins from turn one.',
+    traitText: 'Your units cross liquid from turn one and see one tile farther.',
     blurb: 'Drift-city navigators raised on drowned worlds.'
   }
 ];
@@ -81,7 +81,20 @@ const UT = {
   },
   bulwark: { name: 'Bulwark', cost: 3, hp: 14, atk: 1, def: 4, mov: 1, rng: 1, tech: 'shielding' },
   mech: { name: 'Mech', cost: 6, hp: 16, atk: 4, def: 3, mov: 1, rng: 1, tech: 'mechworks' },
-  cannon: { name: 'Arc Cannon', cost: 7, hp: 8, atk: 4, def: 0, mov: 1, rng: 3, tech: 'siege' }
+  cannon: { name: 'Arc Cannon', cost: 7, hp: 8, atk: 4, def: 0, mov: 1, rng: 3, tech: 'siege' },
+  /* mends every friendly unit beside it at the end of its side's turn: see finishTurn() */
+  medic: { name: 'Medic', cost: 4, hp: 8, atk: 1, def: 1, mov: 1, rng: 1, tech: 'nanomed' }
+};
+const MEDIC_HEAL = 3;
+/*
+ * How the rivals play. `fog`: they know only what they have explored, like you. `smart`: they
+ * pull wounded units back, fire ranged units first and finish what they start. `flux`: added
+ * to (or taken from) each rival's income every turn.
+ */
+const DIFF = {
+  easy: { name: 'Recruit', fog: true, smart: false, flux: -1 },
+  normal: { name: 'Commander', fog: true, smart: true, flux: 0 },
+  hard: { name: 'Warlord', fog: false, smart: true, flux: 1 }
 };
 const BRANCHES = ['Growth', 'Mobility', 'Firepower', 'Industry'];
 const TECHS = {
@@ -103,7 +116,7 @@ const TECHS = {
     tier: 3,
     br: 0,
     req: 'grove',
-    desc: 'Resting units mend twice as fast'
+    desc: 'Train Medics. Resting units mend twice as fast'
   },
   thrusters: { name: 'Thrusters', tier: 1, br: 1, desc: 'Train Skimmers: fast, move 2' },
   hover: {
@@ -188,13 +201,38 @@ const SAVE_KEY = 'shardfall-save-v1';
 const $ = s => document.querySelector(s);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const shuffle = a => {
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const shuffle = (a, rnd = Math.random) => {
   for (let i = a.length - 1; i > 0; i--) {
-    const j = (Math.random() * (i + 1)) | 0;
+    const j = (rnd() * (i + 1)) | 0;
     [a[i], a[j]] = [a[j], a[i]];
   }
   return a;
 };
+/*
+ * Seeded dice. Map generation draws from these instead of Math.random, so a board can be
+ * handed to someone else as a short code (see boardCode() in world.js). Everything that
+ * happens after the map exists (the rivals' choices, mostly) stays unseeded.
+ */
+const hashSeed = s => {
+  let h = 2166136261;
+  for (const ch of String(s)) {
+    h ^= ch.charCodeAt(0);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+};
+const seeded = a => () => {
+  a = (a + 0x6d2b79f5) >>> 0;
+  let t = a;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+/* no I, O, 0 or 1: a seed should survive being read aloud */
+const SEED_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const newSeed = () =>
+  Array.from({ length: 6 }, () => SEED_CHARS[(Math.random() * SEED_CHARS.length) | 0]).join('');
 
 let G = null,
   sel = null,
@@ -203,7 +241,16 @@ let G = null,
   busy = false,
   fx = [];
 const pos = new Map();
-let pick = { culture: 'helion', size: 11, rivals: 2, layout: 'balanced', atmo: 'random' };
+let pick = {
+  culture: 'helion',
+  size: 11,
+  rivals: 2,
+  layout: 'balanced',
+  atmo: 'random',
+  diff: 'normal',
+  humans: 1, // more than one is hot-seat: players take turns on the same device
+  seed: '' // blank rolls a fresh one
+};
 const LAYOUT = {
   balanced: [-1.1, 1.3, 0.24],
   islands: [-0.35, 1.6, 0.2],
@@ -222,7 +269,25 @@ const cityAt = (x, y) => {
 };
 const tileFaction = t => (t.o >= 0 ? G.cities[t.o].owner : -1);
 const nCities = i => G.cities.filter(c => c.owner === i).length;
-const log = m => {
-  G.log.unshift(m);
-  G.log.length = Math.min(G.log.length, 7);
+/*
+ * Who is at the controls. In a solo game that is always side 0. In hot-seat it is whichever
+ * human's turn it is, and everything the screen shows (fog, flux, dispatches) is theirs.
+ */
+const me = () => G.me || 0;
+const isHuman = i => i >= 0 && !!G.factions[i].human;
+const diffOf = () => DIFF[G.diff] || DIFF.normal;
+/* Dispatches are kept per human player. `to` is one side; leave it out to tell every human. */
+const log = (m, to) => {
+  for (const f of G.factions) {
+    if (!f.human || (to !== undefined && f.i !== to)) continue;
+    f.log.unshift(m);
+    f.log.length = Math.min(f.log.length, 7);
+    f.news = (f.news || 0) + 1;
+  }
 };
+/*
+ * A sound cue for the presentation layer. Like everything on `fx`, it is a request, not a
+ * call: nothing here knows whether there are speakers. `who` and the tile let the listener
+ * decide whether the player at the controls should hear it.
+ */
+const cue = (name, who, x, y) => fx.push({ kind: 'cue', name, who, x, y, t: performance.now() });

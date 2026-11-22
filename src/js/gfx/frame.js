@@ -56,9 +56,72 @@ function fitView() {
 }
 let hoverPt = null,
   hoverKey = '';
+/*
+ * The keyboard cursor. Arrow keys move it one tile; Enter "taps" the tile it is on, through the
+ * same clickTile() a pointer uses, so anything a tap can do, the keyboard can do. It drives the
+ * same hover state as the mouse, which means the tooltip and the attack forecast follow it for
+ * free, and it reads the tile out through a live region for screen readers.
+ */
+function moveCursor(kx, ky) {
+  if (!G || !W3 || busy || G.over) return;
+  if (!kcur) {
+    const u = sel && sel.kind === 'unit' && G.units.find(u => u.id === sel.id),
+      c =
+        sel && sel.kind === 'city'
+          ? G.cities[sel.id]
+          : G.cities.find(c => c.owner === me() && c.capital) ||
+            G.cities.find(c => c.owner === me());
+    kcur = u
+      ? [u.x, u.y]
+      : sel && sel.kind === 'tile'
+        ? [sel.x, sel.y]
+        : c
+          ? [c.x, c.y]
+          : [G.N >> 1, G.N >> 1];
+  } else {
+    // The board is usually seen corner-on, so "up" has no single tile. Each arrow follows the
+    // board axis that points nearest to it on screen; the two axes always come out different.
+    const sy = Math.sin(view.yaw),
+      cy = Math.cos(view.yaw),
+      up = Math.abs(sy) > Math.abs(cy) ? [-Math.sign(sy), 0] : [0, -Math.sign(cy)],
+      dx = ky * up[0] - kx * up[1],
+      dy = ky * up[1] + kx * up[0];
+    kcur = [clamp(kcur[0] + dx, 0, G.N - 1), clamp(kcur[1] + dy, 0, G.N - 1)];
+  }
+  hoverPt = null;
+  hoverKey = '';
+  gameEl.classList.add('kbd');
+  // A button clicked earlier still has focus, and Enter would press it again instead of
+  // tapping the tile (ending the turn twice is a bad surprise). The cursor takes the keyboard.
+  if (document.activeElement && document.activeElement.closest('button'))
+    document.activeElement.blur();
+  // keep it on screen: if the cursor leaves the middle of the view, the camera follows
+  const o = G.N / 2 - 0.5,
+    s = _p.set(kcur[0] - o, 0, kcur[1] - o).project(GL.camera);
+  if (Math.abs(s.x) > 0.62 || s.y > 0.55 || s.y < -0.45) {
+    want.x = kcur[0] - o;
+    want.z = kcur[1] - o;
+    clampView();
+  }
+  speakTile(kcur[0], kcur[1]);
+}
+function speakTile(x, y) {
+  const text = tipHTML(x, y)
+    .replace(/<[^>]+>/g, '')
+    .split('\n')
+    .join('. ');
+  $('#sr').textContent = `Column ${x + 1}, row ${y + 1}. ${text}.`;
+}
+function dropCursor() {
+  if (!kcur) return;
+  kcur = null;
+  hoverKey = '';
+  gameEl.classList.remove('kbd');
+}
 function updateHover() {
   const tip = $('#tip'),
-    t = hoverPt && !drag && !busy && !G.over ? pickTile(hoverPt.x, hoverPt.y) : null;
+    keys = !hoverPt && !!kcur && !busy && !G.over,
+    t = keys ? kcur : hoverPt && !drag && !busy && !G.over ? pickTile(hoverPt.x, hoverPt.y) : null;
   if (!t) {
     if (W3.hover) {
       W3.hover = null;
@@ -70,9 +133,18 @@ function updateHover() {
   }
   W3.hover = t;
   const k = t[0] + ',' + t[1] + '|' + (sel ? sel.kind + (sel.id ?? '') : '') + '|' + G.turn,
-    r = cv.getBoundingClientRect(),
-    x = hoverPt.x - r.left,
+    r = cv.getBoundingClientRect();
+  let x, y;
+  if (keys) {
+    // no pointer to hang the tooltip from: hang it from the tile itself
+    const o = G.N / 2 - 0.5,
+      s = _p.set(t[0] - o, 0.4, t[1] - o).project(GL.camera);
+    x = (s.x * 0.5 + 0.5) * VW;
+    y = (-s.y * 0.5 + 0.5) * VH;
+  } else {
+    x = hoverPt.x - r.left;
     y = hoverPt.y - r.top;
+  }
   if (k !== hoverKey) {
     hoverKey = k;
     tip.innerHTML = tipHTML(t[0], t[1]);
@@ -81,13 +153,13 @@ function updateHover() {
     cv.style.cursor =
       (moves && moves.has(ki)) ||
       (atks && u && atks.includes(u)) ||
-      (u && u.owner === 0) ||
+      (u && u.owner === me()) ||
       cityAt(t[0], t[1])
         ? 'pointer'
         : '';
   }
   tip.hidden = false;
-  tip.style.left = Math.min(x + 16, VW - 258) + 'px';
+  tip.style.left = clamp(x + 16, 4, VW - 258) + 'px';
   tip.style.top = (y > VH - 150 ? y - tip.offsetHeight - 12 : y + 20) + 'px';
 }
 const mini = $('#mini'),
@@ -146,7 +218,7 @@ function drawMini(now) {
     mx.fillStyle = cult(u.owner).color;
     mx.fill();
     mx.lineWidth = 1;
-    mx.strokeStyle = u.owner === 0 ? '#fff' : '#070916';
+    mx.strokeStyle = u.owner === me() ? '#fff' : '#070916';
     mx.stroke();
   }
   const P = [];
@@ -341,7 +413,7 @@ function drawHud(now) {
       hx.textAlign = 'left';
       hx.fillText(c.name.toUpperCase(), bx + 20, sy + 0.5);
     }
-    if (c.owner === 0 && named) {
+    if (c.owner === me() && named) {
       hx.fillStyle = 'rgba(8,10,26,.86)';
       hx.fillRect(bx, sy + 11, bw, 5);
       hx.fillStyle = col;

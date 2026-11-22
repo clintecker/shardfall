@@ -17,6 +17,7 @@ right and this page has a bug: each rule here is pinned by a test in
 - [Research](#research)
 - [The four cultures](#the-four-cultures)
 - [The rivals](#the-rivals)
+- [Playing with other people](#playing-with-other-people)
 - [Controls](#controls)
 - [Things the game does not tell you](#things-the-game-does-not-tell-you)
 
@@ -94,12 +95,15 @@ than 3 tiles to another city.
 ### Fog of war
 
 You see what you have explored, permanently. Units reveal the tiles within 1 of them when
-they arrive anywhere, 2 if they are standing on a ridge, and +1 more with _Recon
-Satellites_. Cities reveal their borders plus one tile. Capturing a city reveals the land
-around it.
+they arrive anywhere, 2 if they are standing on a ridge, +1 more with _Recon Satellites_,
+and +1 more again if they are Tidewrights. Cities reveal their borders plus one tile.
+Capturing a city reveals the land around it.
 
 Explored tiles stay lit after your units leave, and you can see enemy units on any tile you
 have explored. You cannot shoot at a tile you have never seen.
+
+The rivals live under the same fog you do, unless you asked for
+[Warlords](#how-hard-they-play).
 
 ## A turn
 
@@ -120,12 +124,18 @@ unit's turn, so move first.
 | **Skimmer**    |  3   |   2    |    1    | 10  |  2   |   1   | Thrusters      |
 | **Railgunner** |  3   |   2    |    1    |  8  |  1   |   2   | Ballistics     |
 | **Bulwark**    |  3   |   1    |    4    | 14  |  1   |   1   | Shielding      |
+| **Medic**      |  4   |   1    |    1    |  8  |  1   |   1   | Nanomedics     |
 | **Mech**       |  6   |   4    |    3    | 16  |  1   |   1   | Mechworks      |
 | **Arc Cannon** |  7   |   4    |    0    |  8  |  1   |   3   | Siege Optics   |
 
 Roughly: Troopers hold ground, Skimmers find things, Railgunners and Arc Cannons hurt people
-who cannot hurt them back, Bulwarks refuse to die, and Mechs are the answer to most
-questions that start with "how do I take that city".
+who cannot hurt them back, Bulwarks refuse to die, Medics keep everyone else alive, and
+Mechs are the answer to most questions that start with "how do I take that city".
+
+**The Medic** is the one unit with a rule of its own. When you end your turn, every friendly
+unit standing next to a Medic mends **3 HP**, whether or not it fought. A Medic does not mend
+itself (two Medics will mend each other), and being next to two Medics is no better than
+being next to one. It can fight, in the sense that a stapler can.
 
 ### Supply
 
@@ -196,6 +206,14 @@ A unit that **neither moved nor attacked** this turn heals when you end the turn
 - **4 HP** inside your own borders,
 - doubled by _Nanomedics_.
 
+On top of that, and whether or not the unit rested:
+
+- **+3 HP** for standing next to a friendly **Medic**,
+- **+2 HP** for a Verdant unit inside Verdant borders.
+
+So a rested Verdant Mech at home, next to a Medic, with Nanomedics researched, gets
+8 + 3 + 2 = 13 HP back in one turn. This is as annoying to fight as it sounds.
+
 ## Cities
 
 ### Capturing
@@ -244,7 +262,7 @@ until your next turn**.
 Flux is the only currency. You start with 5.
 
 Each turn every city pays its **level**, and a capital pays **+1** on top. (A Helion capital
-pays +2 more.) So one level-1 capital is 2 flux a turn; add a level-2 outpost and it is 4.
+pays +1 more.) So one level-1 capital is 2 flux a turn; add a level-2 outpost and it is 4.
 
 Flux buys units, research and harvests. There is no upkeep and no interest: flux in the bank
 does nothing for you, and it is not worth points.
@@ -255,12 +273,12 @@ does nothing for you, and it is not worth points.
 
 Twelve technologies in four branches of three. You must research a branch in order.
 
-| Branch        | Tier 1                              | Tier 2                                   | Tier 3                                           |
-| ------------- | ----------------------------------- | ---------------------------------------- | ------------------------------------------------ |
-| **Growth**    | **Hydroponics**: harvest algae beds | **Grove Synthesis**: harvest groves      | **Nanomedics**: resting units heal twice as fast |
-| **Mobility**  | **Thrusters**: train Skimmers       | **Hover Drives**: all units cross liquid | **Recon Satellites**: units see 1 tile farther   |
-| **Firepower** | **Ballistics**: train Railgunners   | **Shielding**: train Bulwarks            | **Siege Optics**: train Arc Cannons              |
-| **Industry**  | **Excavation**: harvest ore seams   | **Grav Rigs**: all units climb ridges    | **Mechworks**: train Mechs                       |
+| Branch        | Tier 1                              | Tier 2                                   | Tier 3                                                         |
+| ------------- | ----------------------------------- | ---------------------------------------- | -------------------------------------------------------------- |
+| **Growth**    | **Hydroponics**: harvest algae beds | **Grove Synthesis**: harvest groves      | **Nanomedics**: train Medics; resting units heal twice as fast |
+| **Mobility**  | **Thrusters**: train Skimmers       | **Hover Drives**: all units cross liquid | **Recon Satellites**: units see 1 tile farther                 |
+| **Firepower** | **Ballistics**: train Railgunners   | **Shielding**: train Bulwarks            | **Siege Optics**: train Arc Cannons                            |
+| **Industry**  | **Excavation**: harvest ore seams   | **Grav Rigs**: all units climb ridges    | **Mechworks**: train Mechs                                     |
 
 A technology costs
 
@@ -278,75 +296,163 @@ Every culture starts with one technology and has one permanent trait. They also 
 quarter of the map: see [WORLD.md](WORLD.md) for who these people are and why their
 mushrooms glow.
 
-| Culture             | Trait           | What it does                                         | Starts with |
-| ------------------- | --------------- | ---------------------------------------------------- | ----------- |
-| **Helion Concord**  | **Dividend**    | Your capital yields +2 flux every turn               | Excavation  |
-| **Verdant Lattice** | **Regrowth**    | Every unit heals 2 HP each turn, even after fighting | Hydroponics |
-| **Null Choir**      | **Fabricators** | Units cost 1 flux less (never below 2)               | Ballistics  |
-| **Tidewrights**     | **Tideborn**    | Your units cross liquid from turn one                | Thrusters   |
+| Culture             | Trait           | What it does                                                       | Starts with |
+| ------------------- | --------------- | ------------------------------------------------------------------ | ----------- |
+| **Helion Concord**  | **Dividend**    | Your capital yields +1 flux every turn                             | Excavation  |
+| **Verdant Lattice** | **Regrowth**    | Units inside your borders mend 2 HP each turn, even after fighting | Hydroponics |
+| **Null Choir**      | **Fabricators** | Units cost 1 flux less (never below 1)                             | Ballistics  |
+| **Tidewrights**     | **Tideborn**    | Your units cross liquid from turn one and see 1 tile farther       | Thrusters   |
 
 Some honest advice:
 
-- **Helion** is the simplest to play well. Double income from turn one, and Excavation means
-  the ore ridge next to your capital is an immediate level-up.
-- **Verdant** wins wars of attrition. Trade blows; you get yours back. See
-  [the balance note](#things-the-game-does-not-tell-you).
-- **Null Choir** starts with Railgunners available, at a discount. The Trooper discount does
-  nothing (2 is the floor), so tech toward the expensive hardware.
-- **Tidewrights** are map-dependent. On Archipelago they walk where others cannot follow.
-  On Highlands their trait is a nice story.
+- **Helion** is the simplest to play well. Half as much income again from turn one, and
+  Excavation means the ore ridge next to your capital is an immediate level-up.
+- **Verdant** is the hardest to dislodge. Fight on your own ground whenever you can: inside
+  your borders every trade heals back, outside them you are as mortal as anyone.
+- **Null Choir** fields the cheapest army in the game. Troopers cost 1, and Railgunners are
+  available from the first turn for 2. Fill your supply early and keep it full.
+- **Tidewrights** see farther and walk on water, so they find the outposts first. On
+  Archipelago they also reach places nobody else can follow for a dozen turns.
+
+These traits were retuned in 0.12 after simulations showed the old ones were badly lopsided.
+The numbers, and what is still uneven, are in [ROADMAP.md](ROADMAP.md#balance).
 
 ## The rivals
 
-Rivals follow the same rules you do: same costs, same income, same supply cap, same combat
-maths. They have one advantage, and you should know about it: **they are not bound by fog of
-war.** They know where every city is from turn one, and they can fire at anything in range.
+Rivals follow the same rules you do: same prices, same supply cap, same combat maths. How
+much else they get depends on what you asked for on the title screen.
 
-Each rival unit, every turn:
+### How hard they play
 
-1. captures the city it is standing on, if it can;
-2. otherwise takes the best attack on offer. It loves a kill (worth triple), and it will not
-   attack at all if the counter-attack would kill it or would hurt more than the attack does;
-3. otherwise stays put if it is garrisoning a city with enemies within 2 tiles;
-4. otherwise walks toward the nearest city it does not own (preferring neutral ones), or
-   toward an intruder near its own cities, or toward unexplored ground;
-5. then attacks again if the move brought something into range.
+| Setting       | Fog of war            | Income          | Tactics                        |
+| ------------- | --------------------- | --------------- | ------------------------------ |
+| **Recruit**   | Bound by it, like you | 1 less per turn | March forward. Never fall back |
+| **Commander** | Bound by it, like you | Same as yours   | Everything in the list below   |
+| **Warlord**   | See the whole board   | 1 more per turn | Everything in the list below   |
 
-After its units, a rival trains what it can afford (favoring its most expensive available
-unit), researches the next technology on its wish list, harvests whatever it can pay for with
-1 flux to spare, and trains again. The wish list is shuffled when the game starts, but always
-broad before deep: every tier-1 technology, then the tier 2s, then the tier 3s. That is why
-no two rivals field quite the same army, and why none of them rushes Mechs.
+Commander is the default and the fair fight: nothing the rivals know or earn is anything you
+do not. Warlord is honest about how it gets harder: they can see you, and they are a little
+richer.
 
-The rivals are competent, not clever. They do not coordinate, do not retreat wounded units,
-and do not defend against threats they can see coming. Beat them with focus fire and with
-patience.
+"Bound by fog" means what it means for you. A rival knows about a city, or one of your
+units, only if it is on a tile that rival has explored. Until then it sends units to look.
+
+### What a rival unit does
+
+On Commander and Warlord a rival moves its ranged units first, so that whatever charges in
+afterwards hits something already hurt. Then each unit, in turn:
+
+1. **Captures** the city it is standing on, if it can.
+2. If it is **parked on a city it does not own**, waiting to capture it next turn, it stays.
+   It will shoot from there, but it will not take a melee kill, because a melee kill steps
+   into the dead unit's tile and off the city.
+3. Otherwise takes the **best attack** on offer. It loves a kill (worth triple), prefers
+   whoever is closest to dying and anything with range, and will not attack at all if the
+   counter-attack would kill it or hurt more than the attack does.
+4. Otherwise **holds** if it is garrisoning its own city and can see enemies within 2 tiles.
+5. If it is **badly hurt** (45% health or less) and had no attack worth making, it gets out
+   of the way: it rests where it is if nothing can reach it, and otherwise backs off to the
+   safest tile it can reach, preferring its own territory, where resting heals double.
+6. A **Medic** walks to the friend who most needs it and stays beside them.
+7. Otherwise it **walks** toward the nearest city it knows of and does not own (preferring
+   neutral ones), or toward an intruder near its own cities, or into unexplored ground.
+8. Then **attacks again** if the move brought something into range.
+
+Recruits skip steps 2, 5 and 6, and move their units in the order they were built.
+
+After its units, a rival trains what it can afford (favoring its most expensive fighter, and
+never more than one Medic per three fighters), researches the next technology on its wish
+list, harvests whatever it can pay for with 1 flux to spare, and trains again. The wish list
+is shuffled when the game starts, but always broad before deep: every tier-1 technology,
+then the tier 2s, then the tier 3s. That is why no two rivals field quite the same army, and
+why none of them rushes Mechs.
+
+The rivals are competent, not clever. They do not plan more than one move ahead, do not
+bait, and do not gang up on whoever is winning. Beat them with focus fire, with patience,
+and by killing the wounded before they can walk home.
+
+## Playing with other people
+
+### The same board
+
+Every board has a **code**, like `11B2-K7Q2ZD`. It is in the menu while you play and on the
+results screen afterwards. Type a code into **Board code** on the title screen and you get
+that board again: the same land, the same outposts, the same starting corner and, if you
+pick the same culture, the same rivals in the same seats.
+
+The code reads as _size, terrain, rivals, dash, seed_: an 11×11 board, **B**alanced terrain
+(**A**rchipelago, **H**ighlands, **W**ildwood), 2 rivals, and the dice `K7Q2ZD`. You can
+also type any word you like as a seed and choose the rest yourself; "BANANA" is a perfectly
+good board.
+
+What a code fixes is the map. The rivals' decisions are not seeded, so two people on the
+same board will have different wars. And the land does not depend on which culture you play,
+so you and a friend can race the same map as different peoples and compare scores.
+
+### The same device
+
+![The hand-off screen: the board is covered until the next player says they are ready](media/hotseat.jpg)
+
+Set **Players on this device** to 2, 3 or 4 for a hot-seat game. The players take the first
+seats, any remaining sides are rivals, and each player takes a turn and then passes the
+device on.
+
+- When you end your turn, the game runs any rivals that come next, then **covers the board**
+  and asks for the next player by number. Nothing is shown until they say they are ready, so
+  nobody sees anybody else's map.
+- Each player has their own fog of war, flux, research and dispatches. The hand-off screen
+  lists what happened to you since your last turn.
+- Player 1 chooses a culture. The other players are dealt theirs from the rest (it is on the
+  hand-off screen and in the standings).
+- The turn counter goes up once everyone has moved. Thirty turns is still thirty turns each.
+- A player who loses their last city is out; the game carries on for the rest. It ends when
+  one side is left, when no player is left, or when the clock runs out, and the winner is
+  whoever the rules say it is, even if that is a rival.
+- The tutorial coach stays out of shared games.
+
+One wrinkle worth knowing: you only watch the rivals that move straight after you. What they
+did after someone else's turn reaches you as dispatches.
 
 ## Controls
 
-|                                   | Mouse                         | Touch            | Keyboard                  |
-| --------------------------------- | ----------------------------- | ---------------- | ------------------------- |
-| Select, move, attack              | Click                         | Tap              |                           |
-| Pan                               | Drag                          | Drag             | `W` `A` `S` `D` or arrows |
-| Orbit and tilt                    | Right-drag, or `Shift` + drag | Two-finger twist | `Q` `R` to spin           |
-| Zoom                              | Scroll                        | Pinch            |                           |
-| Zoom in on a spot                 | Double-click                  |                  |                           |
-| Jump the camera                   | Click the minimap             | Tap the minimap  |                           |
-| Fit the board on screen           | **Fit** button                | **Fit** button   | `F`                       |
-| Next unit that can still act      | **Next unit**                 | **Next unit**    | `Space`, `N` or `Tab`     |
-| End turn                          | **End turn**                  | **End turn**     | `Enter` or `E`            |
-| Undo a move that revealed nothing | **Undo**                      | **Undo**         | `Z`                       |
-| Research                          | **Research**                  | Research icon    | `T`                       |
-| Help                              | **?**                         | **?**            | `H` or `?`                |
-| Deselect, close a panel           |                               |                  | `Esc`                     |
+|                                   | Mouse                         | Touch            | Keyboard                           |
+| --------------------------------- | ----------------------------- | ---------------- | ---------------------------------- |
+| Select, move, attack              | Click                         | Tap              | Arrows move a cursor, `Enter` taps |
+| Press an action-bar button        | Click                         | Tap              | `1` to `9`, left to right          |
+| Pan                               | Drag                          | Drag             | `W` `A` `S` `D`                    |
+| Orbit and tilt                    | Right-drag, or `Shift` + drag | Two-finger twist | `Q` `R` to spin                    |
+| Zoom                              | Scroll                        | Pinch            |                                    |
+| Zoom in on a spot                 | Double-click                  |                  |                                    |
+| Jump the camera                   | Click the minimap             | Tap the minimap  |                                    |
+| Fit the board on screen           | **Fit** button                | **Fit** button   | `F`                                |
+| Next unit that can still act      | **Next unit**                 | **Next unit**    | `Space` or `N`                     |
+| End turn                          | **End turn**                  | **End turn**     | `E`                                |
+| Undo a move that revealed nothing | **Undo**                      | **Undo**         | `Z`                                |
+| Research                          | **Research**                  | Research icon    | `T`                                |
+| Menu                              | **☰**                        | **☰**           | `M`                                |
+| Help                              | **?**                         | **?**            | `H` or `?`                         |
+| Deselect, close a panel           |                               |                  | `Esc`                              |
+
+**Playing from the keyboard.** The first arrow key puts a cursor on the board; after that
+each press moves it one tile. The board is usually seen corner-on, so the arrows follow the
+board's own rows and columns: up and down run along one edge, left and right along the
+other. `Enter` does whatever a tap on that tile would do. The number keys press the buttons
+of the action bar in order (so with a city selected, `1` trains the first unit on offer),
+and small numbers appear on those buttons while the cursor is out. `Esc` deselects, and
+pressed again puts the cursor away; so does moving the mouse. While the cursor is put away,
+`Enter` ends the turn, as it always did.
+
+The tile under the cursor is also announced to screen readers: its position, what stands on
+it, the terrain, and the forecast if it is something you can attack.
 
 The game saves itself to your browser after every turn. Close the tab; **Resume** will be
 waiting on the title screen.
 
-The **menu** (☰) has a quality switch (Auto, High, Low) and toggles for weather, focus blur
-(depth of field), soft shadows (ambient occlusion) and the coach tips. Auto steps the quality
-down by itself if your machine is struggling. If your operating system is set to reduce motion, the game drops its camera
-glides, pulsing and screen effects.
+The **menu** has a quality switch (Auto, High, Low), toggles for weather, focus blur (depth
+of field), soft shadows (ambient occlusion) and the coach tips, and two for **sound**:
+effects and ambience. Every sound is synthesized on the spot; there are no audio files. Auto
+quality steps down by itself if your machine is struggling. If your operating system is set
+to reduce motion, the game drops its camera glides, pulsing and screen effects.
 
 ## Things the game does not tell you
 
@@ -358,9 +464,10 @@ glides, pulsing and screen effects.
   army disappears.
 - **The first sign of an enemy is usually their border.** Territory outlines are visible on
   any explored tile.
-- **Verdant is overtuned when the AI plays it.** In simulated four-way games with every
-  seat played by the AI, the Verdant Lattice wins about half the time, where a fair table
-  would be a quarter. Regrowth is very strong for a player who fights every turn, which is
-  how the AI plays. This is a known issue, tracked in [ROADMAP.md](ROADMAP.md); run
-  `npm run balance` to see the current numbers. If you want a harder game, give yourself the
-  Null Choir and three rivals.
+- **A wounded rival will run.** On Commander and Warlord, a unit at 45% health or less
+  walks home to heal. Finish it this turn or see it again at full health.
+- **Recruit is not a tutorial.** It is the same game with slightly poorer, slightly braver
+  rivals. If you are learning, it is the right place to start.
+- **The cultures are closer than they were, not equal.** In simulated four-way games the win
+  rates now run from about 21% to 31%, where 25% would be perfect.
+  [ROADMAP.md](ROADMAP.md#balance) has the table; `npm run balance` prints the current one.

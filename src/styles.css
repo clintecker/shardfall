@@ -610,7 +610,8 @@ body {
   text-transform: none;
   letter-spacing: 0;
 }
-.btn:hover:not(:disabled) {
+/* not the primary button: it keeps its accent fill and just brightens (see above) */
+.btn:hover:not(:disabled):not(.primary) {
   background: #262d5c;
 }
 .btn.primary {
@@ -884,7 +885,7 @@ body {
 }
 .play {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 280px;
+  grid-template-columns: minmax(0, 1fr) 300px;
   gap: 10px;
   height: 100%;
 }
@@ -1434,4 +1435,117 @@ body {
   .ctxmain.in > * {
     animation: none;
   }
+}
+
+/* board codes: typed on the setup screen, shown in the menu */
+.seg input.code,
+.codebox code {
+  font:
+    600 15px/1 ui-monospace,
+    'SF Mono',
+    Menlo,
+    Consolas,
+    monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.seg input.code {
+  width: 15em;
+  max-width: 100%;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: 9px 12px;
+}
+.seg input.code::placeholder {
+  color: var(--muted);
+  font: 500 13px/1.2 var(--body);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.seg input.code:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.seg .codebox {
+  align-items: center;
+}
+.codebox code {
+  flex: 1;
+  padding: 9px 12px;
+  user-select: all;
+  -webkit-user-select: all;
+}
+.seg button:disabled {
+  color: #5d6485;
+  cursor: default;
+}
+
+/* screen-reader only: speaks the tile under the keyboard cursor */
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* hot-seat hand-off: fully opaque, so the next player never sees the last player's board */
+.overlay.pass {
+  background: var(--table);
+  background-image: radial-gradient(900px 500px at 50% 0%, #1a1f3d 0%, transparent 65%);
+  backdrop-filter: none;
+  z-index: 30;
+}
+.overlay.pass .modal {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.overlay.pass h2 {
+  color: var(--accent);
+}
+.overlay.pass .log:empty {
+  display: none;
+}
+
+/* number-key hints on the action bar, shown once the keyboard is being used to play */
+.kbd [data-act][data-key]::after {
+  content: attr(data-key);
+  position: absolute;
+  top: 3px;
+  left: 4px;
+  font: 600 10px/1 var(--display);
+  color: var(--muted);
+}
+.kbd [data-act][data-key] {
+  position: relative;
+}
+/* standings: the culture's name may be cut short, its tag ("(you)", "P2") never is */
+.rival .nm {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  overflow: visible;
+}
+.rival .nn {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rival .nm small {
+  flex: none;
+  color: var(--muted);
+  font-size: 12px;
+}
+/* the player at the controls: a ring on their dot */
+.rival.me .dot {
+  box-shadow:
+    0 0 0 2px var(--panel),
+    0 0 0 3.5px currentColor;
+}
+.overlay.pass .row .btn {
+  flex: 1;
 }

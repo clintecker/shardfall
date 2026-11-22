@@ -55,25 +55,25 @@ function forecast(a, d) {
 const COACH = [
   [
     'Tap your Trooper to select it.',
-    () => !!sel && sel.kind === 'unit' && G.units.some(u => u.id === sel.id && u.owner === 0)
+    () => !!sel && sel.kind === 'unit' && G.units.some(u => u.id === sel.id && u.owner === me())
   ],
   [
     'Tap a glowing tile to move toward the unexplored blocks.',
-    () => G.turn > 1 || G.units.some(u => u.owner === 0 && u.moved)
+    () => G.turn > 1 || G.units.some(u => u.owner === me() && u.moved)
   ],
   ['Each unit acts once per turn. Press End turn.', () => G.turn > 1],
   [
     'Tap your capital and train a second unit.',
-    () => G.units.filter(u => u.owner === 0).length > 1
+    () => G.units.filter(u => u.owner === me()).length > 1
   ],
-  ['Find an outpost. Park a unit on it, then capture it next turn.', () => nCities(0) > 1],
+  ['Find an outpost. Park a unit on it, then capture it next turn.', () => nCities(me()) > 1],
   [
     'Open Research to unlock new units and harvesting.',
-    () => Object.keys(G.factions[0].techs).length > 1
+    () => Object.keys(G.factions[me()].techs).length > 1
   ],
   [
     'Tap a resource inside your borders to harvest it and grow the city.',
-    () => G.cities.some(c => c.owner === 0 && (c.level > 1 || c.pop > 0))
+    () => G.cities.some(c => c.owner === me() && (c.level > 1 || c.pop > 0))
   ],
   ['You have the basics. Hold the most ground when the last turn ends.', () => false]
 ];
@@ -98,16 +98,56 @@ function coachStep() {
   $('#coachText').textContent = COACH[G.coach][0];
   el.hidden = false;
 }
+/* Hot-seat helpers. Humans always hold the first seats, so seat i is "Player i + 1". */
+const hotSeat = () => G.factions.filter(f => f.human).length > 1;
+const seatTag = f => (!f.human ? '' : hotSeat() ? ` · P${f.i + 1}` : ' (you)');
+/*
+ * The side the board on screen was last built for. When the turn loop hands the controls to
+ * another human (G.me changes), ui() notices the mismatch and calls handoff(): cover the board,
+ * rebuild it for the new player's fog, and wait for them to say they are ready.
+ */
+let viewer = -1;
+/* The keyboard cursor: the tile the arrow keys are pointing at, or null while the pointer is in use. */
+let kcur = null;
+function viewAs(i) {
+  viewer = i;
+  sel = null;
+  moves = atks = null;
+  UNDO = null;
+  kcur = null;
+  fx = [];
+  pos.clear();
+  document.documentElement.style.setProperty('--accent', cult(i).color);
+  NUM.flux.cur = NUM.score.cur = null;
+  initWorld();
+}
+function handoff() {
+  const f = G.factions[me()],
+    n = f.news || 0;
+  $('#passKicker').textContent = `Turn ${Math.min(G.turn, G.maxTurns)} of ${G.maxTurns}`;
+  $('#passTitle').textContent = `Player ${f.i + 1}`;
+  $('#passText').textContent =
+    `${cult(f.i).name}. Take the device, and make sure nobody else is looking.`;
+  $('#passNews').innerHTML = f.log
+    .slice(0, Math.min(n, 5))
+    .map(m => `<li>${m}</li>`)
+    .join('');
+  $('#passGo').textContent = `Player ${f.i + 1}: show my board`;
+  viewAs(f.i);
+  $('#passOv').hidden = false;
+  $('#passGo').focus();
+}
 function ui() {
   if (!G) return;
-  const P = G.factions[0],
-    ready = G.units.filter(u => u.owner === 0 && (canAct(u) || canCapture(u))).length,
+  if (viewer !== me() && !G.over) handoff();
+  const P = G.factions[me()],
+    ready = G.units.filter(u => u.owner === me() && (canAct(u) || canCapture(u))).length,
     eb = $('#endBtn'),
     nb = $('#nextBtn');
   $('#turn').textContent = Math.min(G.turn, G.maxTurns) + '/' + G.maxTurns;
   setNum('flux', P.flux);
-  $('#inc').textContent = '+' + income(0);
-  setNum('score', score(0));
+  $('#inc').textContent = '+' + income(me());
+  setNum('score', score(me()));
   eb.disabled = busy || G.over;
   eb.textContent = busy ? 'Rivals moving' : G.over ? 'Game over' : 'End turn';
   eb.classList.toggle('go', !busy && !G.over && ready === 0);
@@ -118,24 +158,30 @@ function ui() {
     busy ||
     G.over ||
     !Object.keys(TECHS).some(
-      k => !P.techs[k] && (!TECHS[k].req || P.techs[TECHS[k].req]) && P.flux >= techCost(0, k)
+      k => !P.techs[k] && (!TECHS[k].req || P.techs[TECHS[k].req]) && P.flux >= techCost(me(), k)
     );
   setHTML(
     '#rivals',
     G.factions
       .map(
         f =>
-          `<div class="rival${f.alive ? '' : ' dead'}"><span class="dot" style="background:${cult(f.i).color}"></span><span class="nm">${cult(f.i).name}${f.i === 0 ? ' (you)' : ''}</span><span class="num">${nCities(f.i)} ${nCities(f.i) === 1 ? 'city' : 'cities'} · ${score(f.i)}</span></div>`
+          `<div class="rival${f.alive ? '' : ' dead'}${f.i === me() ? ' me' : ''}"><span class="dot" style="background:${cult(f.i).color}"></span><span class="nm"><span class="nn">${cult(f.i).name}</span>${seatTag(f) ? `<small>${seatTag(f).replace(/^[ ·]+/, '')}</small>` : ''}</span><span class="num">${nCities(f.i)} ${nCities(f.i) === 1 ? 'city' : 'cities'} · ${score(f.i)}</span></div>`
       )
       .join('')
   );
-  setHTML('#log', G.log.map(m => `<li>${m}</li>`).join(''));
+  setHTML('#log', P.log.map(m => `<li>${m}</li>`).join(''));
   const pk =
       (sel ? sel.kind + ':' + (sel.kind === 'tile' ? sel.x + ',' + sel.y : sel.id) : 'none') +
       (busy ? 'b' : '') +
       (G.over ? 'o' : ''),
     pn = $('#ctx');
-  if (setHTML('#ctx', ctxHTML())) paintIcons();
+  if (setHTML('#ctx', ctxHTML())) {
+    paintIcons();
+    // number keys press these in order; the hint shows once the keyboard is in use
+    pn.querySelectorAll('[data-act]').forEach((b, i) => {
+      if (i < 9) b.dataset.key = i + 1;
+    });
+  }
   if (pk !== ui.pk) {
     ui.pk = pk;
     pn.classList.remove('in');
@@ -145,7 +191,7 @@ function ui() {
   coachStep();
 }
 function ctxHTML() {
-  const P = G.factions[0],
+  const P = G.factions[me()],
     pill = a =>
       `<div class="pills">${a.map(([k, v]) => `<span>${k} <b>${v}</b></span>`).join('')}</div>`;
   if (G.over)
@@ -154,7 +200,7 @@ function ctxHTML() {
     const u = G.units.find(u => u.id === sel.id);
     if (u) {
       const U = UT[u.type],
-        mine = u.owner === 0,
+        mine = u.owner === me(),
         c = cityAt(u.x, u.y),
         db = defBonus(u),
         fr = u.hp / U.hp,
@@ -177,7 +223,7 @@ function ctxHTML() {
         note =
           u.moved && u.attacked
             ? 'Spent for this turn.'
-            : c && c.owner !== 0 && !canCapture(u)
+            : c && c.owner !== me() && !canCapture(u)
               ? `Hold here. It can capture ${c.name} at the start of your next turn.`
               : !u.moved
                 ? 'Tap a glowing tile to move or a red tile to attack. Resting units heal.'
@@ -206,17 +252,17 @@ function ctxHTML() {
         ['LEVEL', c.level],
         ['GROWTH', c.pop + '/' + need],
         ['INCOME', '+' + inc]
-      ].concat(c.owner === 0 ? [['ARMY', armySize(0) + '/' + supply(0)]] : [])
+      ].concat(c.owner === me() ? [['ARMY', armySize(me()) + '/' + supply(me())]] : [])
     );
     let note;
-    if (c.owner === 0) {
+    if (c.owner === me()) {
       const occ = !!unitAt(c.x, c.y),
-        full = armySize(0) >= supply(0);
+        full = armySize(me()) >= supply(me());
       h += '<div class="cards">';
       for (const t in UT) {
         const U = UT[t];
         if (U.tech && !P.techs[U.tech]) continue;
-        const cost = unitCost(0, t);
+        const cost = unitCost(me(), t);
         h += `<button class="ucard${P.flux < cost ? ' poor' : ''}" data-act="train" data-v="${t}" ${occ || full || busy || P.flux < cost ? 'disabled' : ''} title="${U.name}: attack ${U.atk}, defense ${U.def}, ${U.hp} HP, move ${U.mov}, range ${U.rng}"><span class="cost num">${cost}</span><canvas class="ico" data-unit="${t}" data-key="${P.key}"></canvas><b>${U.name}</b><small>ATK ${U.atk} · DEF ${U.def}</small></button>`;
       }
       h += '</div>';
@@ -230,7 +276,7 @@ function ctxHTML() {
   }
   if (sel && sel.kind === 'tile') {
     const t = G.tiles[idx(sel.x, sel.y)],
-      hi = harvestInfo(0, sel.x, sel.y),
+      hi = harvestInfo(me(), sel.x, sel.y),
       own = tileFaction(t),
       key = G.factions[t.b || 0].key;
     let h = `<div class="cx"><div class="cxt"><span class="label">${own >= 0 ? cult(own).name + ' territory' : 'Unclaimed ground'} · ${HOME[key][0]}</span><h3>${TNAME[key][t.t]}${t.res === 'algae' ? ' with algae bed' : t.res === 'ore' ? ' with ore seam' : ''}</h3></div>`,
@@ -256,8 +302,8 @@ function ctxHTML() {
           : '');
     return h + (acts ? `<div class="cxa">${acts}</div>` : '') + `<p class="cxn">${note}</p></div>`;
   }
-  const n = G.units.filter(u => u.owner === 0 && (canAct(u) || canCapture(u))).length;
-  return `<div class="cx"><div class="cxt"><span class="label" style="color:${cult(0).color}">${cult(0).name}</span><h3>${busy ? 'Rivals are moving' : n ? n + (n === 1 ? ' unit is' : ' units are') + ' ready' : 'All units have acted'}</h3></div><p class="cxn">${busy ? 'Watch the board.' : n ? 'Tap a unit, a city or a resource tile.' : 'Press End turn when you are done.'}</p></div>`;
+  const n = G.units.filter(u => u.owner === me() && (canAct(u) || canCapture(u))).length;
+  return `<div class="cx"><div class="cxt"><span class="label" style="color:${cult(me()).color}">${cult(me()).name}</span><h3>${busy ? 'Rivals are moving' : n ? n + (n === 1 ? ' unit is' : ' units are') + ' ready' : 'All units have acted'}</h3></div><p class="cxn">${busy ? 'Watch the board.' : n ? 'Tap a unit, a city or a resource tile.' : 'Press End turn when you are done.'}</p></div>`;
 }
 function tipHTML(x, y) {
   const k = idx(x, y),
@@ -291,11 +337,11 @@ function tipHTML(x, y) {
     `<b>${TNAME[key][t.t]}</b>` +
       (t.t === RIDGE ? ' · defense ×1.5' : t.t === GROVE ? ' · defense ×1.25' : '')
   );
-  const hi = harvestInfo(0, x, y);
+  const hi = harvestInfo(me(), x, y);
   if (hi)
     L.push(
       `Harvest: ${hi.cost} flux, +${hi.pop} growth` +
-        (G.factions[0].techs[hi.tech] ? '' : ` (needs ${TECHS[hi.tech].name})`)
+        (G.factions[me()].techs[hi.tech] ? '' : ` (needs ${TECHS[hi.tech].name})`)
     );
   else if (t.res) L.push(t.res === 'ore' ? 'Ore seam' : 'Algae bed');
   if (moves && moves.has(k)) L.push('Click to move here');
@@ -311,20 +357,27 @@ function helpHTML() {
   return `<div><h3>Goal</h3><p>Take every rival city, or hold the highest score when turn ${G ? G.maxTurns : 30} ends. Score comes from cities, city levels, research, units, kills and explored ground.</p></div>
 <div><h3>Your turn</h3><p>Each unit can move once and attack once. Moving into a grove, onto a ridge or into liquid ends its move. A unit that neither moves nor attacks heals, faster inside your borders. Attacking a unit that can reach you draws a counter-attack. The numbers over a red target show the damage you will deal and take.</p></div>
 <div><h3>Cities</h3><p>A unit that starts its turn on another side's city can capture it. Cities pay flux every turn and train units. Harvest resources inside a city's borders to grow it: each level adds income and army supply, and level 3 widens the borders.</p></div>
-<div><h3>Units</h3><div class="tw"><table><tr><th>Unit</th><th>Cost</th><th>Atk</th><th>Def</th><th>HP</th><th>Move</th><th>Range</th><th>Unlocked by</th></tr>${rows}</table></div></div>
+<div><h3>Units</h3><div class="tw"><table><tr><th>Unit</th><th>Cost</th><th>Atk</th><th>Def</th><th>HP</th><th>Move</th><th>Range</th><th>Unlocked by</th></tr>${rows}</table></div><p>A Medic mends ${MEDIC_HEAL} HP on every friendly unit beside it when you end your turn.</p></div>
 <div><h3>Terrain</h3><p>Groves give defense ×1.25. Ridges give ×1.5 and longer sight, and need Grav Rigs to climb. Liquid needs Hover Drives to cross. A unit in its own city defends at ×1.5.</p></div>
-<div><h3>Controls</h3><p><kbd>Drag</kbd> pan · <kbd>Right-drag</kbd> or <kbd>Shift</kbd>-drag orbit and tilt · <kbd>Scroll</kbd> or pinch to zoom · twist two fingers to spin · double-click to zoom in · click the minimap to jump.</p><p><kbd>Space</kbd> next unit · <kbd>Enter</kbd> end turn · <kbd>Z</kbd> undo a move that revealed nothing · <kbd>T</kbd> research · <kbd>F</kbd> fit board · <kbd>Q</kbd> <kbd>R</kbd> spin · <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or arrows pan · <kbd>H</kbd> this page · <kbd>Esc</kbd> deselect.</p></div>`;
+<div><h3>Rivals</h3><p><b>Recruit</b> rivals earn 1 flux less each turn and never fall back. <b>Commander</b> rivals play by your rules, fog of war included, and play them well. <b>Warlord</b> rivals see the whole board and earn 1 flux more.</p></div>
+<div><h3>Sharing a board</h3><p>Every board has a code, shown in the menu. Type it on the title screen to play the same land again, or give it to a friend. With more than one player on this device, you take turns and pass it along: the game hides the board in between.</p></div>
+<div><h3>Controls</h3><p><kbd>Drag</kbd> pan · <kbd>Right-drag</kbd> or <kbd>Shift</kbd>-drag orbit and tilt · <kbd>Scroll</kbd> or pinch to zoom · twist two fingers to spin · double-click to zoom in · click the minimap to jump.</p><p><kbd>Arrows</kbd> move a tile cursor · <kbd>Enter</kbd> taps the tile under it · <kbd>1</kbd>–<kbd>9</kbd> press the buttons of the action bar · <kbd>Space</kbd> next unit · <kbd>E</kbd> end turn (<kbd>Enter</kbd> too, when the cursor is put away) · <kbd>Z</kbd> undo a move that revealed nothing · <kbd>T</kbd> research · <kbd>M</kbd> menu · <kbd>F</kbd> fit board · <kbd>Q</kbd> <kbd>R</kbd> spin · <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> pan · <kbd>H</kbd> this page · <kbd>Esc</kbd> deselect, then put the cursor away.</p></div>`;
 }
 function renderMenu() {
   $('#setQuality')
     .querySelectorAll('button')
     .forEach(b => b.setAttribute('aria-pressed', b.dataset.v === SET.quality));
-  $('#setFx')
-    .querySelectorAll('button')
-    .forEach(b => b.setAttribute('aria-pressed', !!SET[b.dataset.k]));
+  for (const id of ['#setFx', '#setSound'])
+    $(id)
+      .querySelectorAll('button')
+      .forEach(b => b.setAttribute('aria-pressed', !!SET[b.dataset.k]));
+  const code = G ? boardCode() : '';
+  $('#menuCode').textContent = code || 'not recorded';
+  $('#copyCode').disabled = !code;
+  $('#copyCode').textContent = 'Copy';
 }
 function renderTech() {
-  const P = G.factions[0];
+  const P = G.factions[me()];
   $('#techFlux').textContent = P.flux;
   $('#techGrid').innerHTML = BRANCHES.map(
     (b, bi) =>
@@ -335,34 +388,47 @@ function renderTech() {
           const T = TECHS[k],
             own = P.techs[k],
             open = !T.req || P.techs[T.req],
-            cost = techCost(0, k);
+            cost = techCost(me(), k);
           return `<button class="tech${own ? ' own' : ''}" data-act="research" data-v="${k}" ${own || !open || P.flux < cost ? 'disabled' : ''}><b>${T.name}</b><span>${T.desc}</span><em class="num">${own ? 'Researched' : open ? cost + ' flux' : 'Needs ' + TECHS[T.req].name}</em></button>`;
         })
         .join('')}</div>`
   ).join('');
 }
 function showEnd(byTime) {
-  const won = G.winner === 0,
+  const W = G.factions[G.winner],
+    hot = hotSeat(),
+    humansLeft = G.factions.some(f => f.human && f.alive),
+    won = W.human,
     rows = G.factions.slice().sort((a, b) => score(b.i) - score(a.i));
   $('#endKicker').textContent = byTime
-    ? 'Turn 30 has ended'
-    : won
-      ? 'No rivals remain'
-      : 'Your last city fell';
-  $('#endTitle').textContent = won ? 'Victory' : 'Defeat';
+    ? `Turn ${G.maxTurns} has ended`
+    : !humansLeft
+      ? hot
+        ? 'No commander is left standing'
+        : 'Your last city fell'
+      : 'No rivals remain';
+  // solo: you won or you lost. Hot-seat: somebody at the table won, or the machines did.
+  $('#endTitle').textContent = hot ? `${cult(G.winner).name} wins` : won ? 'Victory' : 'Defeat';
   $('#endTitle').style.color = cult(G.winner).color;
-  $('#endText').textContent = won
-    ? `The ${cult(0).name} holds the shard.`
+  $('#endText').textContent = hot
+    ? won
+      ? `Player ${W.i + 1} holds the shard.`
+      : 'The rivals hold the shard. Shake hands and blame each other.'
     : `The ${cult(G.winner).name} holds the shard.`;
   $('#endTable').innerHTML =
     '<tr><th>Culture</th><th>Cities</th><th>Score</th></tr>' +
     rows
       .map(
         f =>
-          `<tr><td style="color:${cult(f.i).color}">${cult(f.i).name}${f.i === 0 ? ' (you)' : ''}</td><td class="num">${nCities(f.i)}</td><td class="num">${score(f.i)}</td></tr>`
+          `<tr><td style="color:${cult(f.i).color}">${cult(f.i).name}${seatTag(f)}</td><td class="num">${nCities(f.i)}</td><td class="num">${score(f.i)}</td></tr>`
       )
       .join('');
+  const code = boardCode();
+  $('#endCode').textContent = code ? `Board ${code} · rivals played as ${diffOf().name}` : '';
+  $('#passOv').hidden = true;
   $('#endOv').hidden = false;
+  if (!showEnd.told) sfx(won ? 'win' : 'lose'); // a person won, or the machines did
+  showEnd.told = true;
   try {
     localStorage.removeItem(SAVE_KEY);
   } catch (e) {}
@@ -380,30 +446,45 @@ function enter() {
   fx = [];
   pos.clear();
   rotVel = 0;
-  document.documentElement.style.setProperty('--accent', cult(0).color);
+  migrate(G);
   $('#setup').hidden = true;
   $('#game').hidden = false;
   $('#endOv').hidden = true;
   $('#techOv').hidden = true;
-  NUM.flux.cur = NUM.score.cur = null;
-  if (G.tiles[0].b === undefined) assignBiomes();
-  UNDO = null;
+  showEnd.told = false;
   $('#veil').classList.remove('off');
   $('#dock').classList.remove('open');
-  ['#helpOv', '#menuOv'].forEach(i => {
+  ['#helpOv', '#menuOv', '#passOv'].forEach(i => {
     $(i).hidden = true;
   });
-  initWorld();
+  // In hot-seat, starting or resuming also goes through the hand-off screen: whoever is
+  // holding the device may not be the player whose turn it is.
+  if (hotSeat() && !G.over) viewer = -1;
+  else viewAs(me());
+  setAmbience(G.atmo);
   ui();
-  if (W3) W3.banner = [cult(0).name, G.over ? 'Final board' : 'Turn ' + G.turn + ' · your move'];
-  else showBanner(cult(0).name, 'Turn ' + G.turn);
+  if (!$('#passOv').hidden) {
+    // hot-seat: the hand-off screen announces the turn once the player takes the device
+  } else if (W3)
+    W3.banner = [cult(me()).name, G.over ? 'Final board' : 'Turn ' + G.turn + ' · your move'];
+  else showBanner(cult(me()).name, 'Turn ' + G.turn);
   if (G.over) showEnd(G.turn > G.maxTurns);
+}
+/* The player has taken the device: uncover their board. */
+function passDone() {
+  $('#passOv').hidden = true;
+  showBanner('Your move', 'Turn ' + Math.min(G.turn, G.maxTurns) + ' of ' + G.maxTurns);
+  sfx('yourmove');
+  ui();
 }
 function toSetup() {
   for (const k in HTMLC) delete HTMLC[k];
   G = null;
+  viewer = -1;
+  setAmbience(null);
   $('#game').hidden = true;
   $('#endOv').hidden = true;
+  $('#passOv').hidden = true;
   $('#setup').hidden = false;
   renderSetup();
 }
@@ -421,5 +502,30 @@ function renderSetup() {
     has = !!localStorage.getItem(SAVE_KEY);
   } catch (e) {}
   $('#resumeBtn').hidden = !has;
+  syncSetup();
   paintIcons();
+}
+/* Makes the option buttons match `pick`. Needed because a pasted board code changes several at once. */
+function syncSetup() {
+  pick.humans = clamp(pick.humans, 1, pick.rivals + 1);
+  for (const [id, key] of [
+    ['#optSize', 'size'],
+    ['#optRivals', 'rivals'],
+    ['#optLayout', 'layout'],
+    ['#optAtmo', 'atmo'],
+    ['#optDiff', 'diff'],
+    ['#optHumans', 'humans']
+  ])
+    $(id)
+      .querySelectorAll('button')
+      .forEach(b => {
+        b.setAttribute('aria-pressed', b.dataset.v === String(pick[key]));
+        // there are only as many seats as sides: you, plus the rivals
+        if (key === 'humans') b.disabled = +b.dataset.v > pick.rivals + 1;
+      });
+  // with every seat taken by a person there are no rivals left to have a skill level
+  const noAI = pick.humans > pick.rivals;
+  $('#optDiff')
+    .querySelectorAll('button')
+    .forEach(b => (b.disabled = noAI));
 }

@@ -10,6 +10,10 @@
       content="A turn-based conquest for one commander. Four future cultures, one broken slab of world, thirty turns."
     />
     <title>Shardfall</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230c0e1a'/%3E%3Cpath d='M32 8 52 30 32 56 12 30z' fill='%23f2b441'/%3E%3Cpath d='M32 8 52 30 32 36z' fill='%23ffd98a'/%3E%3Cpath d='M32 36 52 30 32 56z' fill='%23b9801f'/%3E%3C/svg%3E"
+    />
 
     <!--
       This page is the development entry point AND the build manifest.
@@ -87,7 +91,74 @@
               ><button data-v="dawn" aria-pressed="false">Cloud Dawn</button>
             </div>
           </div>
+          <div class="seg">
+            <span class="label">Rivals play as</span>
+            <div id="optDiff">
+              <button
+                data-v="easy"
+                aria-pressed="false"
+                title="Rivals earn a little less and never fall back"
+              >
+                Recruit</button
+              ><button
+                data-v="normal"
+                aria-pressed="true"
+                title="Rivals play by your rules, fog of war included, and play them well"
+              >
+                Commander</button
+              ><button
+                data-v="hard"
+                aria-pressed="false"
+                title="Rivals see the whole board and earn a little more"
+              >
+                Warlord
+              </button>
+            </div>
+          </div>
+          <div class="seg">
+            <span class="label">Players on this device</span>
+            <div id="optHumans">
+              <button data-v="1" aria-pressed="true">Just me</button
+              ><button
+                data-v="2"
+                aria-pressed="false"
+                title="Hot-seat: take turns, pass the device"
+              >
+                2</button
+              ><button
+                data-v="3"
+                aria-pressed="false"
+                title="Hot-seat: take turns, pass the device"
+              >
+                3</button
+              ><button
+                data-v="4"
+                aria-pressed="false"
+                title="Hot-seat: take turns, pass the device"
+              >
+                4
+              </button>
+            </div>
+          </div>
+          <label class="seg" for="optSeed">
+            <span class="label">Board code</span>
+            <input
+              id="optSeed"
+              class="code"
+              type="text"
+              maxlength="20"
+              autocomplete="off"
+              autocapitalize="characters"
+              spellcheck="false"
+              placeholder="Blank for a new board"
+              aria-describedby="seedHint"
+            />
+          </label>
         </div>
+        <p class="sub" id="seedHint" style="max-width: 68ch; margin-top: -4px">
+          Every board has a code, shown in the menu while you play. Type one here to play that exact
+          board again, or give it to a friend.
+        </p>
         <div class="go">
           <button class="btn primary" id="startBtn">Deploy</button>
           <button class="btn" id="resumeBtn" hidden>Resume saved game</button>
@@ -108,6 +179,7 @@
             ><canvas id="hud" aria-hidden="true"></canvas>
             <div class="veil" id="veil"><b>Deploying</b><span>Raising the shard</span></div>
             <div class="banner" id="banner" aria-live="polite"><b></b><span></span></div>
+            <div class="sr" id="sr" aria-live="polite"></div>
             <p class="glfail" id="glfail" hidden>
               This game draws its board with WebGL, which this browser or device is not providing.
               Try a current desktop or mobile browser with hardware acceleration turned on.
@@ -178,7 +250,7 @@
               <div class="ctxmain" id="ctx"></div>
               <div class="ctxend">
                 <button class="btn" id="nextBtn" title="Next unit (Space)">Next unit</button
-                ><button class="btn primary" id="endBtn" title="End turn (Enter)">End turn</button>
+                ><button class="btn primary" id="endBtn" title="End turn (E)">End turn</button>
               </div>
             </div>
           </div>
@@ -244,10 +316,34 @@
               ><button data-k="ao">Soft shadows</button><button data-k="tips">Tips</button>
             </div>
           </div>
+          <div class="seg">
+            <span class="label">Sound</span>
+            <div id="setSound">
+              <button data-k="sfx">Effects</button><button data-k="amb">Ambience</button>
+            </div>
+          </div>
+          <div class="seg">
+            <span class="label">Board code</span>
+            <div class="codebox">
+              <code id="menuCode"></code><button id="copyCode">Copy</button>
+            </div>
+          </div>
           <button class="btn" id="menuHelp" style="justify-content: center">How to play</button>
           <button class="btn" id="quitBtn" style="justify-content: center">
             Abandon and start over
           </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay pass" id="passOv" hidden>
+      <div class="modal" style="max-width: 440px">
+        <div class="label" id="passKicker"></div>
+        <h2 id="passTitle" style="font-size: 28px"></h2>
+        <p class="sub" id="passText"></p>
+        <ul class="log" id="passNews"></ul>
+        <div class="row">
+          <button class="btn primary" id="passGo" style="justify-content: center"></button>
         </div>
       </div>
     </div>
@@ -258,6 +354,7 @@
         <h2 id="endTitle" style="font-size: 30px"></h2>
         <p class="sub" id="endText"></p>
         <table id="endTable"></table>
+        <p class="sub" id="endCode"></p>
         <div class="row">
           <button class="btn" id="endView" style="justify-content: center">View the board</button
           ><button class="btn primary" id="endNew">New game</button>
@@ -272,6 +369,7 @@
     <script src="src/js/ai.js"></script>
     <script src="src/js/input.js"></script>
     <script src="src/js/ui.js"></script>
+    <script src="src/js/audio.js"></script>
     <script src="src/js/gfx/core.js"></script>
     <script src="src/js/gfx/textures.js"></script>
     <script src="src/js/gfx/shaders.js"></script>

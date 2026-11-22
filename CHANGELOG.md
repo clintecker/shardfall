@@ -9,6 +9,68 @@ versions may change the rules or break old saves.
 
 Nothing yet.
 
+## [0.12.0] - 2026-11-22
+
+Six things the roadmap asked for, in one release. Old saves still load.
+
+### Added
+
+- **Sound.** Twenty-one effects and an ambient drone for each sky, all synthesized in the
+  browser; there are still no asset files. Shots have three weights, cities changing hands
+  sound different depending on whose they were, and storms have thunder. Two switches in the
+  menu: effects and ambience.
+- **Hot-seat multiplayer.** Up to four people on one device. The game covers the board
+  between turns so nobody sees anybody else's map, and each player has their own fog, flux,
+  research and dispatches.
+- **Board codes.** Every board has a short code such as `11B2-K7Q2ZD`, shown in the menu and
+  on the results screen. Type one on the title screen to play that exact board again, or
+  give it to a friend. The land does not depend on which culture you pick.
+- **Three ways for the rivals to play.** Recruit, Commander and Warlord. Commander is the
+  default and is now a fair fight.
+- **The Medic**, a seventh unit, unlocked by Nanomedics. Every friendly unit beside one
+  mends 3 HP when you end your turn.
+- **Keyboard play.** Arrow keys move a tile cursor, Enter taps the tile, number keys press
+  the action-bar buttons. The tile under the cursor is announced to screen readers.
+- A public copy of the game on GitHub Pages, rebuilt on every push to `main`.
+
+### Changed
+
+- **The cultures were rebalanced.** In simulated four-way games the Verdant Lattice used to
+  win 52% of the time and the Null Choir 11%. The spread is now 21% to 31%, and three-way
+  games are within three points of even.
+  - Helion **Dividend**: the capital yields +1 flux, down from +2.
+  - Verdant **Regrowth**: units mend 2 HP each turn only inside Verdant borders, not
+    everywhere.
+  - Null Choir **Fabricators**: the discount now goes down to 1 flux, so Troopers cost 1.
+  - Tidewright **Tideborn**: units also see 1 tile farther.
+- **Rivals no longer see through fog of war** (except as Warlords). They know only the
+  cities and units on tiles they have explored, and send units to look for the rest.
+- **Rivals play better.** They fire ranged units first, pull badly wounded units back to
+  heal, finish off whoever is closest to dying, and no longer wander off a city they were
+  about to capture.
+- `Enter` taps the tile under the keyboard cursor when the cursor is out. `E` always ends
+  the turn; `Enter` still does when the cursor is put away.
+- The arrow keys move the tile cursor instead of panning. `W` `A` `S` `D` still pan.
+- `Tab` is no longer taken over by "next unit", so keyboard focus can reach every button
+  again. `Space` and `N` still select the next unit.
+- Dispatches are kept per player. In a solo game nothing looks different.
+
+### Fixed
+
+- Hovering a primary button (Deploy, End turn, New game) with a mouse turned it dark blue
+  with dark text on it, unreadable exactly when you were about to press it.
+- When weighing an attack, rivals estimated the counter-attack from the defender's health
+  before the hit instead of after it, which made them shy of trades they would have won.
+  (Recruits still make that mistake. It suits them.)
+
+### Known issues
+
+- Nobody has listened to the sound yet. It was verified as a signal, not as music. See
+  [docs/ROADMAP.md](docs/ROADMAP.md#not-verified).
+- Duels are less even than larger games: Helion wins about 39% of them and the Tidewrights
+  about 58%.
+- Hot-seat players after the first cannot choose their culture.
+
 ## [0.11.0] - 2026-11-20
 
 The first release from this repository. The game moved out of a single hand-edited HTML file
@@ -82,5 +144,6 @@ tagged or dated individually, so they are summarized here as milestones, oldest 
 Along the way an army supply cap was added, after an automated playthrough showed that
 whoever trained the most Troopers won.
 
-[Unreleased]: https://github.com/clintecker/shardfall/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/clintecker/shardfall/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/clintecker/shardfall/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/clintecker/shardfall/releases/tag/v0.11.0

@@ -1,6 +1,6 @@
 {
   "name": "shardfall",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "private": true,
   "description": "A turn-based conquest for one commander. Four future cultures, one broken slab of world, thirty turns.",
   "keywords": [

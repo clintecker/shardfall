@@ -18,7 +18,8 @@ void main(){vec2 p=vUv-.5;float d=max(abs(p.x),abs(p.y)),line=smoothstep(.03,0.,
 if(uKind<.5){float dm=abs(p.x)+abs(p.y);a=line*.9+smoothstep(.13,.1,dm)*1.2+(1.-smoothstep(0.,.46,d))*.12;a*=.65+.35*sin(uTime*4.);}
 else if(uKind<1.5){float cr=smoothstep(.028,0.,min(abs(p.x),abs(p.y)))*step(.1,d)*step(d,.32);a=line*1.3+cr+step(d,.46)*.22;a*=.7+.3*sin(uTime*7.);}
 else if(uKind<2.5){float br=line*step(.24,min(abs(p.x),abs(p.y)));a=br*1.8+line*.3+step(d,.46)*.05;a*=.8+.2*sin(uTime*5.);}
-else a=line*.55+step(d,.46)*.045;
+else if(uKind<3.5)a=line*.55+step(d,.46)*.045;
+else{float thick=smoothstep(.055,0.,abs(d-.43)),br=thick*step(.22,min(abs(p.x),abs(p.y)));a=br*2.2+line*.45+step(d,.46)*.09;a*=.72+.28*sin(uTime*6.);}
 gl_FragColor=vec4(uColor*a,1.);}`;
 const FS_BEAM = `uniform vec3 uColor;uniform float uFlip,uTime;varying vec2 vUv;
 void main(){float t=mix(vUv.y,1.-vUv.y,uFlip);float a=pow(t,2.2)*(.75+.25*sin(vUv.y*40.-uTime*6.));gl_FragColor=vec4(uColor*a,1.);}`;

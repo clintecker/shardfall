@@ -19,30 +19,47 @@ for (const [id, key, num] of [
   ['#optSize', 'size', 1],
   ['#optRivals', 'rivals', 1],
   ['#optLayout', 'layout', 0],
-  ['#optAtmo', 'atmo', 0]
+  ['#optAtmo', 'atmo', 0],
+  ['#optDiff', 'diff', 0],
+  ['#optHumans', 'humans', 1]
 ])
   $(id).addEventListener('click', e => {
     const b = e.target.closest('button');
-    if (!b) return;
+    if (!b || b.disabled) return;
     pick[key] = num ? +b.dataset.v : b.dataset.v;
-    $(id)
-      .querySelectorAll('button')
-      .forEach(x => x.setAttribute('aria-pressed', x === b));
+    // a code names a size, a terrain and a number of rivals; change one and it is a new board
+    if (['size', 'rivals', 'layout'].includes(key) && /-/.test($('#optSeed').value)) {
+      $('#optSeed').value = pick.seed;
+    }
+    syncSetup();
+    sfx('tick');
   });
+/* A full code ("11B2-K7Q2ZD") sets the board options too; a bare seed only sets the dice. */
+$('#optSeed').addEventListener('input', e => {
+  const c = parseCode(e.target.value);
+  pick.seed = c ? c.seed : '';
+  if (c && c.size) Object.assign(pick, { size: c.size, layout: c.layout, rivals: c.rivals });
+  syncSetup();
+});
 const open = id => {
     $(id).hidden = false;
   },
   shut = id => {
     $(id).hidden = true;
   },
-  anyOpen = () => ['#techOv', '#helpOv', '#menuOv', '#endOv'].some(i => !$(i).hidden);
+  anyOpen = () => ['#techOv', '#helpOv', '#menuOv', '#endOv', '#passOv'].some(i => !$(i).hidden);
 $('#startBtn').onclick = () => {
   let done = false;
   try {
     done = !!localStorage.getItem('shardfall-coached');
   } catch (e) {}
+  audioOn(); // a click is the user gesture browsers want before they allow sound
   newGame(pick.culture, pick.size, pick.rivals);
-  G.coach = done ? -1 : 0;
+  // the coach teaches one person; around a shared device it would just be in the way
+  G.coach = done || pick.humans > 1 ? -1 : 0;
+  // the next game is a new board unless a code is typed again
+  pick.seed = '';
+  $('#optSeed').value = '';
   enter();
   save();
 };
@@ -50,12 +67,25 @@ $('#resumeBtn').onclick = () => {
   try {
     const s = JSON.parse(localStorage.getItem(SAVE_KEY));
     if (s && s.tiles) {
+      audioOn();
       G = s;
       enter();
       return;
     }
   } catch (e) {}
   $('#resumeBtn').hidden = true;
+};
+$('#passGo').onclick = passDone;
+$('#copyCode').onclick = async e => {
+  const code = boardCode();
+  try {
+    await navigator.clipboard.writeText(code);
+    e.target.textContent = 'Copied';
+  } catch (x) {
+    // no clipboard access (some embedded pages): select it so one keystroke copies it
+    getSelection().selectAllChildren($('#menuCode'));
+    e.target.textContent = 'Selected';
+  }
 };
 $('#endBtn').onclick = endTurn;
 $('#nextBtn').onclick = nextUnit;
@@ -96,20 +126,22 @@ $('#setQuality').addEventListener('click', e => {
   renderMenu();
   applySet();
 });
-$('#setFx').addEventListener('click', e => {
-  const b = e.target.closest('button');
-  if (!b) return;
-  const k = b.dataset.k;
-  SET[k] = !SET[k];
-  if (k === 'tips' && SET.tips && G && G.coach < 0) {
-    G.coach = 0;
-    G.coachEnd = 0;
-  }
-  saveSet();
-  renderMenu();
-  applySet();
-  ui();
-});
+for (const id of ['#setFx', '#setSound'])
+  $(id).addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const k = b.dataset.k;
+    SET[k] = !SET[k];
+    if (k === 'tips' && SET.tips && G && G.coach < 0 && !hotSeat()) {
+      G.coach = 0;
+      G.coachEnd = 0;
+    }
+    saveSet();
+    renderMenu();
+    applySet();
+    applySound();
+    ui();
+  });
 $('#coachSkip').onclick = () => {
   SET.tips = false;
   saveSet();
@@ -137,46 +169,72 @@ $('#quitBtn').onclick = e => {
     }, 4000);
   }
 };
+/*
+ * Keyboard. W A S D pan the camera; the arrow keys move a tile cursor, Enter taps the tile it
+ * is on, and the number keys press the buttons of the action bar in order. Between them the
+ * whole game can be played without a pointer. Tab is left alone so focus can still travel.
+ */
 const KEYS = new Set(),
-  PAN = {
-    w: [0, 1],
-    arrowup: [0, 1],
-    s: [0, -1],
-    arrowdown: [0, -1],
-    a: [-1, 0],
-    arrowleft: [-1, 0],
-    d: [1, 0],
-    arrowright: [1, 0]
-  };
+  PAN = { w: [0, 1], s: [0, -1], a: [-1, 0], d: [1, 0] },
+  STEP = { arrowup: [0, 1], arrowdown: [0, -1], arrowleft: [-1, 0], arrowright: [1, 0] };
 document.addEventListener('keydown', e => {
   if (!G || gameEl.hidden || e.target.closest('input,textarea') || e.ctrlKey || e.metaKey) return;
   const k = e.key.toLowerCase();
   if (k === 'escape') {
     if (anyOpen()) {
+      // the hand-off and end screens are decisions, not panels: Escape does not dismiss them
       ['#techOv', '#helpOv', '#menuOv'].forEach(shut);
-    } else setSel(null);
+    } else if (sel) setSel(null);
+    else dropCursor();
     return;
   }
   if (anyOpen()) return;
   if (e.target.closest('button') && (k === ' ' || k === 'enter')) return;
-  if (PAN[k]) {
+  if (STEP[k]) {
+    e.preventDefault();
+    moveCursor(STEP[k][0], STEP[k][1]);
+  } else if (PAN[k]) {
     KEYS.add(k);
     e.preventDefault();
-  } else if (k === 'enter' || k === 'e') endTurn();
-  else if (k === ' ' || k === 'n' || k === 'tab') {
+  } else if (k === 'enter') {
+    // with the cursor out, Enter is a tap; otherwise it keeps its old job of ending the turn
+    if (kcur) {
+      tapTile(kcur[0], kcur[1]);
+      hoverKey = '';
+      speakTile(kcur[0], kcur[1]);
+    } else endTurn();
+  } else if (k === 'e') endTurn();
+  else if (k === ' ' || k === 'n') {
     e.preventDefault();
     nextUnit();
+    const u = kcur && sel && sel.kind === 'unit' && G.units.find(u => u.id === sel.id);
+    if (u) {
+      kcur = [u.x, u.y];
+      speakTile(u.x, u.y);
+    }
+  } else if (k >= '1' && k <= '9') {
+    const b = $('#ctx').querySelectorAll('[data-act]')[+k - 1];
+    if (b && !b.disabled) b.click();
   } else if (k === 'q') rotVel = -1.7;
   else if (k === 'r') rotVel = 1.7;
   else if (k === 't') $('#techBtn').click();
   else if (k === 'f') fitView();
   else if (k === 'h' || k === '?') showHelp();
   else if (k === 'z') act('undo');
+  else if (k === 'm') $('#menuBtn').click();
 });
 document.addEventListener('keyup', e => {
   KEYS.delete(e.key.toLowerCase());
 });
 window.addEventListener('blur', () => KEYS.clear());
+// Browsers keep audio locked until the first click or key press; any of them will do.
+for (const ev of ['pointerdown', 'keydown'])
+  document.addEventListener(ev, audioOn, { passive: true });
+// a hidden tab should not hum to itself
+document.addEventListener('visibilitychange', () => {
+  if (!AU) return;
+  (document.hidden ? AU.ctx.suspend() : AU.ctx.resume()).catch(() => {});
+});
 function start(d) {
   renderSetup();
   if (d && d.G && d.G.tiles) {

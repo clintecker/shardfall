@@ -18,7 +18,14 @@ await mkdir(OUT, { recursive: true });
 const wants = name => name.startsWith(only);
 const save = (target, name, more = {}) => {
   console.log(`  docs/media/${name}.jpg`);
-  return target.screenshot({ path: `${OUT}/${name}.jpg`, type: 'jpeg', quality: 80, ...more });
+  return target.screenshot({
+    path: `${OUT}/${name}.jpg`,
+    type: 'jpeg',
+    quality: 80,
+    // a 5-megapixel frame can take a software renderer longer than the default 30 s
+    timeout: 180_000,
+    ...more
+  });
 };
 
 /** Plays `turns` turns for the player with a simple script: grab cities, expand, tech up. */
@@ -164,7 +171,7 @@ if (wants('roster')) {
   console.log('roster');
   await session({ viewport: { width: 1280, height: 860 }, deviceScaleFactor: 2 }, async page => {
     await page.evaluate(() => {
-      const types = ['trooper', 'skimmer', 'railgunner', 'bulwark', 'mech', 'cannon'];
+      const types = ['trooper', 'skimmer', 'railgunner', 'bulwark', 'medic', 'mech', 'cannon'];
       const CELL = 190, // one portrait
         GAP = 14,
         LEFT = 168, // room for the culture names
@@ -214,6 +221,27 @@ if (wants('roster')) {
     await settle(page, 500);
     await save(page.locator('#roster'), 'roster');
   });
+}
+
+/* ---- hot-seat: the screen that covers the board between players ---- */
+if (wants('hotseat')) {
+  console.log('hotseat');
+  await session(
+    { viewport: { width: 900, height: 560 }, deviceScaleFactor: 2, seed: 12 },
+    async page => {
+      await page.click('#cultures button[data-k="verdant"]');
+      await page.click('#optHumans button[data-v="2"]');
+      await page.click('#startBtn');
+      await page.waitForSelector('#passOv:not([hidden])');
+      await page.evaluate(() => $('#passGo').click()); // see the note on #techBtn above
+      await firstFrame(page);
+      await autoplay(page, 1); // player 1 moves and ends the turn: the board is handed over
+      await page.waitForSelector('#passOv:not([hidden])');
+      await page.mouse.move(4, 4); // off the button, so it is not captured hovered
+      await settle(page, 600);
+      await save(page, 'hotseat');
+    }
+  );
 }
 
 /* ---- the phone layout ---- */

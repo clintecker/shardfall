@@ -139,8 +139,8 @@ Each unit has two more small meshes: a **glow** layer (unlit, brighter than whit
 by bloom) for visors, muzzles and thrusters, and for some units a **holo** layer (additive,
 animated) for shields and sights.
 
-`unitGeo(type, culture)` builds and caches the result, so the whole roster costs 24
-sets of geometry however many units are on the board. Each culture gets its own palette (`PAL`),
+`unitGeo(type, culture)` builds and caches the result, so the whole roster costs 28
+sets of geometry (seven units, four cultures) however many units are on the board. Each culture gets its own palette (`PAL`),
 head (`head()`) and accessories (`kit()`): Helion wear halos and capes, Verdant have
 antennae and bulb heads, the Null Choir are faceless boxes with one eye, and Tidewrights
 wear dive helmets.
@@ -148,7 +148,7 @@ wear dive helmets.
 ![Every unit of every culture](media/roster.jpg)
 
 _Rows: Helion Concord, Verdant Lattice, Null Choir, Tidewrights. Columns: Trooper, Skimmer,
-Railgunner, Bulwark, Mech, Arc Cannon. This image is produced by the game's own portrait
+Railgunner, Bulwark, Medic, Mech, Arc Cannon. This image is produced by the game's own portrait
 renderer; see [Recipes](#recipes)._
 
 ## The board
@@ -177,6 +177,11 @@ shader that makes it shimmer upward.
 
 **Unexplored tiles** are dark blocks with a circuit pattern, sitting higher than the terrain
 they hide.
+
+**Markers** (reachable tiles, targets, the selection, the hover outline and the keyboard
+cursor) are flat quads drawn with one small shader, `FS_MARK`, whose `uKind` uniform picks
+the pattern. The keyboard cursor is the heaviest of them on purpose: it has to be findable
+at a glance by someone who is not holding a mouse.
 
 ## Transitions
 

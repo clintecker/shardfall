@@ -84,8 +84,19 @@ export function createGame({ seed = 1 } = {}) {
       return run('G');
     },
     /** Start a game the way the setup screen does. */
-    start({ culture = 'helion', size = 11, rivals = 2, layout = 'balanced', atmo = 'dusk' } = {}) {
-      run(`pick = ${JSON.stringify({ culture, size, rivals, layout, atmo })}`);
+    start({
+      culture = 'helion',
+      size = 11,
+      rivals = 2,
+      layout = 'balanced',
+      atmo = 'dusk',
+      diff = 'normal',
+      humans = 1,
+      seed: code = ''
+    } = {}) {
+      run(
+        `pick = ${JSON.stringify({ culture, size, rivals, layout, atmo, diff, humans, seed: code })}`
+      );
       call('newGame', culture, size, rivals);
       return run('G');
     },
@@ -97,10 +108,11 @@ export function createGame({ seed = 1 } = {}) {
     arena(N = 9) {
       run(`(() => {
         const keys = ['helion', 'verdant', 'choir', 'tide'];
-        G = { N: ${N}, turn: 1, maxTurns: 30, uid: 1, over: false, winner: -1, log: [], tiles: [],
-          cities: [], units: [], atmo: 'dusk', layout: 'balanced',
-          factions: keys.map((key, i) => ({ i, key, flux: 50, techs: {}, alive: true, kills: 0,
-            explored: new Array(${N * N}).fill(1), pref: Object.keys(TECHS) })) };
+        G = { N: ${N}, turn: 1, maxTurns: 30, uid: 1, over: false, winner: -1, me: 0, seed: 'ARENA',
+          diff: 'normal', tiles: [], cities: [], units: [], atmo: 'dusk', layout: 'balanced',
+          factions: keys.map((key, i) => ({ i, key, human: i === 0, flux: 50, techs: {}, alive: true,
+            kills: 0, log: [], news: 0, explored: new Array(${N * N}).fill(1),
+            pref: Object.keys(TECHS) })) };
         for (let k = 0; k < ${N * N}; k++) G.tiles.push({ t: PLAIN, res: null, o: -1, c: -1, used: 0, b: 0 });
         [[1, 1], [${N - 2}, ${N - 2}], [${N - 2}, 1], [1, ${N - 2}]].forEach(([x, y], i) =>
           placeCity(x, y, i, true, 'Capital ' + i));
